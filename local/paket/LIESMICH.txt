@@ -1,0 +1,127 @@
+Typenook
+========
+
+LaTeX schreiben und als PDF ausgeben, auf dem eigenen Rechner. Es wird nichts installiert, und Typenook verbindet sich
+nicht mit dem Internet.
+
+Starten
+1. Rechtsklick auf das ZIP, "Alle extrahieren". Am besten unter Downloads oder Dokumente, nicht in OneDrive. Das
+   dauert einige Minuten. Die Pfade darin sind lang, deshalb keinen tief verschachtelten Ordner nehmen.
+2. "Typenook starten.cmd" doppelklicken. Beim ersten Mal richtet sich TeX ein, das
+   kann einige Minuten dauern. Das erste PDF kommt erst danach, spätere brauchen nur Sekunden.
+3. Typenook öffnet sich im Browser unter http://typenook.localhost:47810. Kennt der Browser diesen Namen nicht, steht
+   dort 127.0.0.1, das ist genauso richtig.
+Das schwarze Fenster muss offen bleiben. Schließt du es, ist Typenook beendet. Lesezeichen auf Typenook funktionieren
+nur, solange es läuft.
+
+Wenn Windows warnt
+Windows markiert Dateien aus dem Internet und kann beim Start fragen, ob du das Programm wirklich ausführen willst.
+Starte es nur, wenn das ZIP direkt von der Person stammt, der du vertraust. Am sichersten vergleichst du die Prüfsumme,
+die du dazu bekommen hast. In der PowerShell im Ordner des ZIP:
+    Get-FileHash .\Typenook-*-Windows.zip
+Stimmt sie, lässt sich die Markierung vor dem Entpacken entfernen: Rechtsklick auf das ZIP, Eigenschaften, "Zulassen".
+Verbietet deine Firma den Start ganz, umgehe das nicht, sondern frage die IT.
+
+Projekte
+- Projekte sind die Ordner unter "Ultraleaf\Projekte" in deinem Nutzerordner. Der Ordner heißt aus Gründen der
+  Verträglichkeit so, bitte nicht umbenennen. Einen vorhandenen LaTeX-Ordner kannst du einfach dorthin kopieren.
+- Projekte aus ZIP-Dateien: "Projekte importieren" unten in der Projektliste. Das geht auch mit einer ZIP-Datei, die
+  viele Projekte enthält, wie sie ein Overleaf-Server beim Herunterladen mehrerer Projekte erzeugt.
+- Öffne nur Dokumente aus vertrauenswürdiger Quelle. TeX läuft mit deinen Rechten und kann deine Dateien lesen.
+
+Aktualisieren
+- Kleines Update: "Über Typenook" unten in der Projektliste, Update-Datei auswählen, "Update einspielen", neu starten.
+  Die Datei nicht entpacken. Projekte und Einstellungen bleiben. Zurück zur vorigen Version geht an derselben Stelle.
+- Neues volles Paket: Typenook beenden, in einen neuen Ordner entpacken und dort starten. Läuft alles, den alten
+  Ordner löschen. Projekte und Einstellungen liegen woanders und bleiben.
+
+Eigenes Fenster
+Unter "Über Typenook" lässt sich ein Fenster ohne Adresszeile einstellen, in Edge oder Chrome.
+
+Entfernen
+Den Ordner löschen, in den du Typenook entpackt hast. Deine Projekte, Einstellungen und der Verlauf bleiben unter
+"Ultraleaf" im Nutzerordner. Lösche diesen Ordner nur, wenn du sie nicht mehr brauchst.
+
+Backup einrichten
+1. In der Projektliste unten auf "Backup einrichten".
+2. Einen Ordner wählen, zum Beispiel in OneDrive oder auf einem USB-Stick.
+3. "Schlüssel erzeugen". Diesen Wiederherstellungsschlüssel sofort im Passwortmanager ablegen und zur Kontrolle von
+   dort wieder einfügen. Ohne ihn sind die Backups für immer unlesbar, auch für dich. Typenook kann ihn nicht noch
+   einmal anzeigen. Nicht in den Backup-Ordner legen, nicht per E-Mail oder Chat schicken.
+4. "Speichern und sichern". Danach sichert Typenook geänderte Projekte höchstens einmal je Stunde, solange es läuft.
+- Klappt ein Backup nicht, steht das in der Projektliste und im Editor, bis es wieder klappt.
+- Unverschlüsselt geht nur im OneDrive deiner Firma und nur nach deiner Bestätigung. Ein Hochschulkonto zählt nicht.
+- Wiederherstellen, auch auf einem anderen Rechner: "Backup" öffnen, unten Ordner und Schlüssel eingeben, "Backups
+  anzeigen". Jedes Backup wird ein neues Projekt.
+
+Versionsverlauf
+- Versionen entstehen von selbst. Der Knopf "Verlauf" oben rechts im Editor zeigt, was du oder ein anderes Programm
+  geändert habt. Eine Version auswählen, dann "Diese Version wiederherstellen". Der Stand davor bleibt im Verlauf.
+- Benannter Stand, zum Beispiel "Abgabe": im Verlauf auf die drei Punkte neben der Version, "Label dieser Version".
+- Der Verlauf liegt auf demselben Rechner. Er ersetzt kein Backup.
+
+Kommentare und Vorschläge
+- Text markieren, "Kommentar hinzufügen". Die Seitenleiste "Überprüfen" zeigt alle Kommentare.
+- Oben rechts im Editor von "Bearbeitung" auf "Überprüfung" stellen: Ab dann ist jede Änderung ein Vorschlag, auch
+  die von Claude Code oder Antigravity. Haken nimmt an, Kreuz lehnt ab.
+- In der Datei und im PDF steht der Text so, als wären alle Vorschläge angenommen.
+- Kommentare stehen nicht in den Projektdateien. Sie sind im Backup enthalten, im ZIP-Download nicht.
+
+Eigene Vorlagen
+- "Eigene Vorlagen" unten in der Projektliste oder im Menü "Neues Projekt". Dort ein Projekt als Vorlage speichern
+  oder ein neues Projekt aus einer Vorlage anlegen.
+- Jeder Ordner unter "Ultraleaf\Vorlagen" ist eine Vorlage.
+
+Grammatikprüfung einbauen (Zusatzpaket LanguageTool, nicht nötig)
+1. Rechtsklick auf das ZIP des Zusatzpakets, "Alle extrahieren".
+2. Den Ordner "languagetool" daraus in den Ordner "programm" legen. Es wird nichts installiert.
+3. Typenook neu starten. Das Startfenster meldet "LanguageTool ist vorhanden".
+- Es prüft Deutsch und Englisch, je nach Sprache in den Projekteinstellungen, und sendet nichts ins Internet.
+- Es braucht bis zu 1 GB Arbeitsspeicher und endet 15 Minuten nach der letzten Prüfung von selbst.
+
+Umstieg von TeXnicCenter
+- Den Projektordner nach "Ultraleaf\Projekte" kopieren und die Projektliste neu laden. Die Hauptdatei aus der
+  .tcp-Datei wird übernommen.
+- Alte Dateien sind oft in Windows-Kodierung gespeichert. Typenook meldet das beim Öffnen, "Umwandeln" stellt sie
+  auf UTF-8 um. Die alte Fassung bleibt im Verlauf.
+- "Dokument" unter dem Dateibaum zeigt die Gliederung über alle eingebundenen Dateien. Im Auswahlfeld daneben:
+  Abbildungen, Tabellen, offene Punkte (\todo oder % TODO) und Lesezeichen.
+- Lesezeichen: Strg+F2 setzt oder löscht, F2 springt zum nächsten, Umschalt+F2 zum vorigen.
+- Index, Glossar, Abkürzungen (Paket glossaries) und Symbolverzeichnis (Paket nomencl) entstehen von selbst.
+- Nicht vorhanden: Ausgabe als DVI oder PostScript, eigene Ausgabeprofile, externe Programme, freie Tastenkürzel.
+
+Mit Zotero arbeiten
+- In Zotero die Erweiterung "Better BibTeX" einrichten. Rechtsklick auf die Sammlung, "Sammlung exportieren", Format
+  "Better BibLaTeX", "Keep updated" ankreuzen und als .bib-Datei im Projektordner speichern.
+- Im Dokument mit \addbibresource{literatur.bib} einbinden. Neue Quellen aus Zotero schlägt der Editor bei \cite{ vor.
+- Die exportierte Datei nicht von Hand ändern, Zotero überschreibt sie. Eine Anmeldung bei Zotero gibt es nicht.
+
+Mit Claude Code oder Antigravity arbeiten
+- Den Projektordner unter "Ultraleaf\Projekte" im KI-Werkzeug öffnen. Seine Änderungen erscheinen im offenen Editor.
+- Ändert ihr gleichzeitig dieselbe Stelle, zeigt Typenook einen Hinweis. Beide vollständigen Fassungen liegen dann
+  unter "Ultraleaf\System\Konflikte".
+- Damit das Werkzeug selbst kompilieren kann, diesen Absatz mit dem richtigen Pfad eintragen: für Claude Code in
+  "Ultraleaf\Projekte\CLAUDE.md", für Antigravity in ".gemini\AGENTS.md" im Nutzerordner. Fehlt die Datei, neu anlegen.
+
+    LaTeX-Projekte unter Ultraleaf/Projekte nicht mit latexmk übersetzen, sondern im Projektordner mit
+      PowerShell:      & "C:\PFAD\programm\KOMPILIEREN.cmd"
+      Git Bash:        "C:/PFAD/programm/KOMPILIEREN.cmd"
+    Die Ausgabe nennt Fehler und Warnungen mit Datei und Zeile. Exit-Code 0: ohne Fehler, 1: Fehler im Dokument,
+    2: Übersetzen nicht möglich, zum Beispiel weil Typenook nicht läuft. Der Nutzer kann dieselben Dateien
+    gleichzeitig bearbeiten, deshalb Dateien direkt vor dem Ändern neu lesen und nur die nötigen Stellen ersetzen.
+    Offene Kommentare des Nutzers mit Datei und Zeile zeigt "C:/PFAD/programm/KOMMENTARE.cmd" im Projektordner. Der
+    Befehl ändert nichts, erledigen kann Kommentare nur der Nutzer.
+
+- Beim ersten Mal fragt das Werkzeug, ob es den Befehl ausführen darf. In einer Sandbox ohne Zugriff auf 127.0.0.1
+  geht es nicht.
+- Das PDF in Typenook aktualisiert sich dabei nicht, dort weiter "Aktualisieren" drücken.
+
+Wenn etwas nicht klappt
+- "programm\TESTEN.cmd" prüft alles automatisch und schreibt "programm\BERICHT.txt" ohne Namen und Ordnerpfade. Das
+  dauert bis zu zehn Minuten.
+- Meldet das Protokoll "File ... not found", fehlt ein seltenes TeX-Paket. Bitte den Namen zurückmelden.
+
+Lizenz
+Typenook ist freie Software (AGPL-3.0) und nicht mit Overleaf verbunden. Quellcode und alle Lizenzen stehen unter
+"Über Typenook". Wer das Paket weitergibt, gibt auch
+"Typenook-Programmquellen.tar" mit, das Archiv mit den Quellen der TeX-Programme.

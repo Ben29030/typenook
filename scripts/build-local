@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Holt die gebaute Weboberfläche aus einem Ultraleaf-Image nach local/build/. Das Image wird nur gelesen.
+# Danach in local/version.json unter „oberflaeche“ den Commit eintragen, aus dem das Image gebaut ist.
+# Aufruf: scripts/build-local IMAGE    Beispiel: scripts/build-local ultraleaf:fontcache
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+image=${1:?Aufruf: scripts/build-local IMAGE}
+target=local/build
+new=$target/neu.$$
+container=$(docker create --network none "$image")
+trap 'docker rm "$container" >/dev/null; rm -rf "$new"' EXIT
+
+mkdir -p "$new"
+# Quellkarten und Python im Browser braucht die lokale Version nicht, das spart rund die Hälfte.
+docker cp "$container:/overleaf/services/web/public" - |
+  tar -x -C "$new" --exclude '*.map' --exclude '*pyodide*'
+
+docker run --rm --network none --entrypoint sh "$image" -c 'cd /overleaf/services/web && node --require /overleaf/.pnp.cjs -e "
+  const s = require(\"@overleaf/settings\")
+  const versions = require(\"./app/src/infrastructure/PackageVersions.js\").version
+  const { textExtensions, editableFilenames, validRootDocExtensions, fileIgnorePattern, languages } = s
+  require(\"fs\").writeFileSync(\"/tmp/k.json\", JSON.stringify({ versions, textExtensions, editableFilenames, validRootDocExtensions, fileIgnorePattern, languages }))
+" >/dev/null && cat /tmp/k.json' >"$new/konstanten.json"
+node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).versions.mathjax.length' "$new/konstanten.json"
+
+docker run --rm -i --network none --entrypoint sh "$image" -c 'cat >/tmp/l.cjs && cd /overleaf && node --require ./.pnp.cjs /tmp/l.cjs' <scripts/local-lizenzen.cjs >"$new/lizenzen.txt"
+
+rm -rf "$target/oberflaeche"
+mv "$new/public" "$target/oberflaeche"
+mv "$new/konstanten.json" "$new/lizenzen.txt" "$target/"
+echo "Oberfläche aus $image liegt in $target ($(du -sh "$target" | cut -f1))."

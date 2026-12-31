@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+"""Stellt einen portablen TeX-Ordner aus dem installierten TeX Live 2026 dieses Macs zusammen.
+
+Aufruf: scripts/build-local-tex ZIELORDNER [LADEORDNER QUELLEN]
+Ohne LADEORDNER entsteht die Fassung für diesen Mac, damit lässt sich die Paketauswahl prüfen. Mit LADEORDNER und
+QUELLEN entsteht die Fassung für Windows samt node/ und lizenzen/. LADEORDNER enthält node-*-win-x64.zip und die
+Archive aus WINDOWS als NAME.windows.tar.xz, QUELLEN die Archive aus scripts/programmquellen.txt. Das Skript lädt nichts.
+"""
+import importlib.util
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import zipfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location("phase0", HERE.parent / "docs/performance/lokales-tex/baue-paket.py")
+phase0 = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(phase0)
+
+# Auswahl für Haus- und Abschlussarbeiten. Es fehlen vor allem weitere Sprachen, Musik, Spiele und ConTeXt.
+phase0.PACKAGES += """collection-latexextra collection-fontsrecommended collection-bibtexextra collection-mathscience
+collection-pictures collection-langenglish cm-super texcount""".split()
+WINDOWS = phase0.WIN_ARCHIVES + ["pdftex", "bibtex", "makeindex", "synctex", "texcount"]
+MAC = "luahbtex pdftex bibtex makeindex synctex kpsewhich biber".split()
+
+
+# Ohne Angabe im TeX-Katalog. Die Lizenz steht im Kopf der Dateien, dort am 2026-12-31 nachgesehen.
+HEADERS = {
+    "glyphlist": "Apache-2.0 (glyphlist.txt, Adobe)",
+    "hyphen-base": "gemeinfrei, hyphen.tex unverändert frei weitergebbar, hypht1.tex siehe Dateikopf",
+    "hyphen-english": "je Sprache im Dateikopf (hyph-utf8, TeX Users Group)",
+    "hyphen-german": "je Sprache im Dateikopf (hyph-utf8, TeX Users Group)",
+    "latexconfig": "gemeinfrei",
+    "pdfwin": "LPPL ab Version 1.2",
+    "svg-animate": "AGPL-3.0 oder neuer",
+    "texlive-scripts": "gemeinfrei und GNU GPL-2, siehe Dateikopf",
+    "texlive-scripts-extra": "gemeinfrei und GNU GPL, siehe Dateikopf",
+    "texlive.infra": "gemeinfrei und GNU GPL-2, siehe Dateikopf",
+    "tlshell": "GNU GPL-2, siehe Dateikopf",
+}
+# Volltexte, die TeX Live mitbringt. MIT- und BSD-Texte stehen in den Dateien der Pakete selbst.
+DOC = "texmf-dist/doc"
+TEXTS = {
+    "TeX-Live.txt": "LICENSE.TL",
+    "LPPL-1.3c.txt": f"{DOC}/latex/base/lppl.txt",
+    "LPPL-1.2.txt": f"{DOC}/latex/base/lppl-1-2.txt",
+    "GPL-2.0.txt": f"{DOC}/latex/pgf-pie/LICENSE-GPL2.txt",
+    "GPL-3.0.txt": f"{DOC}/latex/unamth-template/LICENSE",
+    "LGPL-2.1.txt": f"{DOC}/latex/algorithms/COPYING",
+    "Apache-2.0.txt": f"{DOC}/latex/traffic-light-protocol/LICENSE",
+}
+# Nur für Archive ohne Angabe im TeX-Katalog
+PROGRAMS = {
+    "latex-bin": "Startprogramme von TeX Live",
+    "luahbtex": "wie luatex",
+    "synctex": "X11/MIT (Jérôme Laurens), Text in den Quellen von TeX Live",
+    "texlive.infra": "Hilfsprogramme von TeX Live, je Datei angegeben",
+    "tlperl": "Perl 5.42.0, Artistic oder GPL",
+}
+
+
+# Bibliotheken in biber.exe, das mit Strawberry Perl 5.32.0.1 gebaut ist. Fassungen aus den Programmdateien.
+BIBER = {
+    "libcrypto-1_1-x64__.dll": "OpenSSL 1.1.1g",
+    "libssl-1_1-x64__.dll": "OpenSSL 1.1.1g",
+    "libiconv-2__.dll": "libiconv 1.16",
+    "liblzma-5__.dll": "XZ Utils 5.2.4 (liblzma)",
+    "libxml2-2__.dll": "libxml2 2.9.9",
+    "libxslt-1__.dll": "libxslt 1.1.33 mit libexslt",
+    "libexslt-0__.dll": "libxslt 1.1.33 mit libexslt",
+    "zlib1__.dll": "zlib 1.2.11",
+}
+BIBER_LICENCES = {
+    "GMP 6.1.2": "LGPL-3.0 oder GPL-2.0, siehe LGPL-3.0.txt",
+    "libiconv 1.16": "LGPL-2.0 oder neuer, siehe libiconv.txt",
+    "libxml2 2.9.9": "MIT, siehe libxml2.txt",
+    "libxslt 1.1.33 mit libexslt": "MIT, siehe libxslt.txt",
+    "OpenSSL 1.1.1g": "OpenSSL- und SSLeay-Lizenz, siehe OpenSSL-1.1.1.txt",
+    "XZ Utils 5.2.4 (liblzma)": "gemeinfrei",
+    "zlib 1.2.11": "zlib-Lizenz",
+}
+# Lizenztexte daraus: Name im Paket, Archiv, Datei darin
+SOURCE_TEXTS = [
+    ("LGPL-3.0.txt", "gmp-6.1.2.tar.xz", "COPYING.LESSERv3"),
+    ("libiconv.txt", "libiconv-1.16.tar.gz", "COPYING.LIB"),
+    ("libxml2.txt", "libxml2-2.9.9.tar.xz", "Copyright"),
+    ("libxslt.txt", "libxslt-1.1.33.tar.xz", "Copyright"),
+    ("OpenSSL-1.1.1.txt", "openssl-1.1.1g.tar.gz", "LICENSE"),
+    ("Biber.txt", "biber-2.24.tar.gz", "LICENSE"),
+]
+
+
+def biber(file):
+    """Zeilen zu den Bestandteilen von biber.exe. Bricht ab, wenn eine unbekannte Bibliothek darin steckt."""
+    with zipfile.ZipFile(file) as archive:
+        names = set(archive.namelist())
+        found = {name.rsplit("/", 1)[1] for name in names if name.endswith(".dll") and "/auto/" not in name}
+        if found != set(BIBER):
+            sys.exit(f"biber.exe enthält andere Bibliotheken als bekannt: {', '.join(sorted(found ^ set(BIBER)))}")
+        modules = []
+        for name in sorted(names):
+            match = re.fullmatch(r"lib/auto/(.+)/[^/]+\.dll", name)
+            source = match and f"lib/{match[1]}.pm"
+            if source not in names:
+                continue
+            text = archive.read(source).decode("utf-8", "replace")
+            version = re.search(r"VERSION\s*=\s*['\"]?v?(\d[\d._]*)", text)
+            modules.append(match[1].replace("/", "::") + (f" {version[1]}" if version else ""))
+    return [
+        "Biber 2.24 enthält außerdem", *(f"- {name}: {licence}" for name, licence in BIBER_LICENCES.items()),
+        "- Perl 5.32.0 und Perl-Module: Artistic oder GPL. Der Perl-Code steckt lesbar in biber.exe, einem ZIP-Archiv. Die",
+        "  unveränderten Quellen gibt es unter https://www.cpan.org/src/ und https://metacpan.org/. Übersetzte Teile haben:",
+        f"  {', '.join(modules)}", "",
+        "This product includes software developed by the OpenSSL Project for use in the OpenSSL Toolkit.",
+        "(http://www.openssl.org/) This product includes cryptographic software written by Eric Young (eay@cryptsoft.com).", "",
+    ]
+
+
+def database():
+    db, name, section = {}, None, None
+    for line in open(phase0.TL / "tlpkg/texlive.tlpdb", encoding="utf-8"):
+        line = line.rstrip("\n")
+        if not line:
+            continue
+        key, _, value = line.partition(" ")
+        if key == "name":
+            name, section = value, None
+            db[name] = {"files": False, "depend": []}
+        elif key == "":
+            db[name]["files"] |= section == "runfiles" and line.split()[0].startswith("texmf-dist/")
+        elif key == "depend":
+            db[name]["depend"].append(value)
+        else:
+            section = key
+            if key in ("revision", "catalogue-version", "catalogue-license"):
+                db[name][key] = value
+    return db
+
+
+def packages(db):
+    """Pakete der Auswahl, von denen Dateien im Ordner liegen."""
+    seen, todo = set(), list(phase0.PACKAGES)
+    while todo:
+        item = todo.pop()
+        if item not in seen and item in db:
+            seen.add(item)
+            todo += [d for d in db[item]["depend"] if not d.endswith(".ARCH")]
+    chosen = {n: db[n] for n in sorted(seen) if db[n]["files"]}
+    missing = [n for n, p in chosen.items() if "catalogue-license" not in p and n not in HEADERS]
+    if missing:
+        sys.exit("Ohne Lizenzangabe, bitte im Dateikopf nachsehen und in HEADERS eintragen: " + ", ".join(missing))
+    return chosen
+
+
+def licences(dest, load, sources):
+    db, archives = database(), []
+    for name in WINDOWS:
+        with tarfile.open(load / f"{name}.windows.tar.xz") as archive:
+            text = next((archive.extractfile(m).read().decode() for m in archive if m.name.startswith("tlpkg/tlpobj/")), "")
+        revision = next((line[9:] for line in text.splitlines() if line.startswith("revision ")), None)
+        licence = db.get(name, {}).get("catalogue-license") or PROGRAMS.get(name)
+        if not revision or not licence:
+            sys.exit(f"Angaben zu {name} fehlen")
+        archives.append(f"- {name}, Revision {revision}: {licence}")
+    node = next(load.glob("node-*-win-x64.zip")).name.removesuffix("-win-x64.zip")
+    lines = [
+        "Programme und TeX-Pakete, die Typenook mitliefert", "",
+        f"Node.js {node.removeprefix('node-')}: MIT, dazu weitere freie Lizenzen, siehe programm/node/LICENSE. Quellcode: https://github.com/nodejs/node", "",
+        "Die übrigen Teile stammen aus TeX Live 2026 (https://tug.org/texlive/). Geändert ist nur die Zusammenstellung: Es ist",
+        "eine Auswahl ohne Dokumentation und Quelldateien, dazu kommen eine angepasste texmf.cnf und gekürzte Sprachlisten.",
+        "Fragen dazu bitte an die Autoren von Typenook, nicht an TeX Live.", "",
+        "Quellcode der Programme: Typenook-Programmquellen.tar mit den Quellen von TeX Live, Perl, Biber und dessen",
+        "Bibliotheken. Er liegt neben dem Paket an derselben Stelle, von der du es bekommen hast.", "",
+        "Programme für Windows", *archives, "",
+        "Einige dieser Archive enthalten Laufzeitbibliotheken von Microsoft (vcruntime, ucrtbase, msvcp, msvcr), unverändert",
+        "wie von TeX Live geliefert.", "",
+        *biber(dest / "tex/bin/windows/biber.exe"),
+        "TeX-Pakete. Angegeben sind Name, Fassung, Revision und Lizenz laut TeX-Katalog, Einzelheiten und Quellen unter",
+        "https://ctan.org/pkg/NAME", "",
+    ]
+    for name, item in packages(db).items():
+        version = f" {item['catalogue-version']}" if "catalogue-version" in item else ""
+        lines.append(f"- {name}{version} (r{item['revision']}): {item.get('catalogue-license') or HEADERS[name]}")
+    (dest / "lizenzen").mkdir()
+    for name, source in TEXTS.items():
+        shutil.copyfile(phase0.TL / source, dest / "lizenzen" / name)
+    for name, archive, member in SOURCE_TEXTS:
+        with tarfile.open(sources / archive) as source:
+            info = next((m for m in source if m.name.split("/", 1)[-1] == member), None)
+            if not info:
+                sys.exit(f"{member} fehlt in {archive}")
+            (dest / "lizenzen" / name).write_bytes(source.extractfile(info).read())
+    (dest / "lizenzen/programme.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def mac(dest):
+    source, out = phase0.TL / "bin/universal-darwin", dest / "tex/bin/universal-darwin"
+    out.mkdir(parents=True)
+    for name in MAC:
+        # Nur arm64, siehe docs/performance/lokales-tex/README.md.
+        subprocess.run(["lipo", source / name, "-thin", "arm64", "-output", out / name], check=True)
+    (out / "lualatex").symlink_to("luahbtex")
+    (out / "pdflatex").symlink_to("pdftex")
+    (out / "latexmk").symlink_to("../../texmf-dist/scripts/latexmk/latexmk.pl")
+    (out / "texcount").symlink_to("../../texmf-dist/scripts/texcount/texcount.pl")
+
+
+def windows(dest, load):
+    missing = [name for name in WINDOWS if not (load / f"{name}.windows.tar.xz").exists()]
+    if missing:
+        sys.exit("Es fehlen: " + ", ".join(missing))
+    for name in WINDOWS:
+        with tarfile.open(load / f"{name}.windows.tar.xz") as archive:
+            keep = [m for m in archive if not m.name.startswith(("tlpkg/tlpobj", "tlpkg/installer"))]
+            archive.extractall(dest / "tex", filter="data", members=keep)
+    (dest / "node").mkdir()
+    with zipfile.ZipFile(next(load.glob("node-*-win-x64.zip"))) as archive:
+        for part in ("node.exe", "LICENSE"):
+            name = next(i for i in archive.namelist() if i.count("/") == 1 and i.endswith("/" + part))
+            (dest / "node" / part).write_bytes(archive.read(name))
+
+
+def main():
+    if len(sys.argv) not in (2, 4):
+        sys.exit(__doc__)
+    dest = Path(sys.argv[1]).resolve()
+    if dest.exists():
+        sys.exit(f"{dest} gibt es schon")
+    (dest / "tex").mkdir(parents=True)
+    phase0.tex_tree(dest / "tex")
+    if len(sys.argv) > 2:
+        windows(dest, Path(sys.argv[2]).resolve())
+        licences(dest, Path(sys.argv[2]).resolve(), Path(sys.argv[3]).resolve())
+    else:
+        mac(dest)
+    size = sum(f.stat().st_size for f in dest.rglob("*") if f.is_file() and not f.is_symlink())
+    print(f"{dest}: {size / 1e6:.0f} MB")
+
+
+if __name__ == "__main__":
+    main()

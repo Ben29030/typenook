@@ -1,0 +1,179 @@
+# Betrieb unter reinem Docker, unabhängig vom Host. Werte siehe env.example.
+name: ultraleaf
+
+services:
+  sharelatex:
+    image: ${ULTRALEAF_IMAGE:-ghcr.io/ben29030/ultraleaf:latest}
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    ports:
+      - "${LISTEN_IP:-127.0.0.1}:${LISTEN_PORT:-8080}:80"
+    stop_grace_period: 60s
+    # Der Host wird mit anderen Diensten geteilt. Compile-Container zählen nicht mit.
+    mem_limit: ${APP_MEM_LIMIT:-5g}
+    volumes:
+      # Host-Pfad und Compile-Pfade müssen zusammenpassen, weil Compile-Container
+      # als Geschwister-Container auf demselben Docker-Host starten.
+      - "${DATA_PATH:?DATA_PATH setzen}/overleaf:/var/lib/overleaf"
+      - "${DOCKER_SOCKET_PATH:-/var/run/docker.sock}:/var/run/docker.sock"
+    environment:
+      OVERLEAF_SITE_URL: "${SITE_URL:?SITE_URL setzen}"
+      OVERLEAF_APP_NAME: "${APP_NAME:-Ultraleaf}"
+      OVERLEAF_ADMIN_EMAIL: "${ADMIN_EMAIL:-}"
+      OVERLEAF_INVITE_TOKEN_SECRET: "${INVITE_TOKEN_SECRET:?INVITE_TOKEN_SECRET setzen}"
+      OVERLEAF_MONGO_URL: mongodb://mongo/sharelatex
+      OVERLEAF_REDIS_HOST: redis
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      V1_HISTORY_URL: http://sharelatex:3100/api
+      # Ohne feste Werte entstehen sie bei jedem Neuerstellen des Containers neu,
+      # und alle Sitzungen enden. Erzeugen mit deploy/generate-secrets.
+      CRYPTO_RANDOM: "${CRYPTO_RANDOM:?CRYPTO_RANDOM setzen}"
+      WEB_API_PASSWORD: "${WEB_API_PASSWORD:?WEB_API_PASSWORD setzen}"
+      STAGING_PASSWORD: "${HISTORY_PASSWORD:?HISTORY_PASSWORD setzen}"
+      V1_HISTORY_PASSWORD: "${HISTORY_PASSWORD}"
+      OT_JWT_AUTH_KEY: "${OT_JWT_AUTH_KEY:?OT_JWT_AUTH_KEY setzen}"
+      ULTRALEAF_SOURCE_URL: "${SOURCE_URL:-https://github.com/Ben29030/typenook}"
+      EMAIL_CONFIRMATION_DISABLED: "true"
+      ENABLED_LINKED_FILE_TYPES: project_file,project_output_file
+      # Vorschaubilder der Vorlagengalerie. Läuft mit pdftocairo aus dem App-Image,
+      # die Conversion-Images von Overleaf bleiben ungenutzt (S1).
+      ENABLE_CONVERSIONS: "true"
+      CONVERTER: pdftocairo
+      EXTERNAL_AUTH: none
+      DOCKER_RUNNER: "true"
+      SANDBOXED_COMPILES: "true"
+      SANDBOXED_COMPILES_SIBLING_CONTAINERS: "true"
+      SANDBOXED_COMPILES_HOST_DIR: "${DATA_PATH}/overleaf/data/compiles"
+      SANDBOXED_COMPILES_HOST_DIR_COMPILES: "${DATA_PATH}/overleaf/data/compiles"
+      SANDBOXED_COMPILES_HOST_DIR_OUTPUT: "${DATA_PATH}/overleaf/data/output"
+      SYNCTEX_BIN_HOST_PATH: "${DATA_PATH}/overleaf/bin/synctex"
+      TEX_LIVE_DOCKER_IMAGE: "${TEX_IMAGE:-ghcr.io/ayaka-notes/texlive-full:2026.1}"
+      ALL_TEX_LIVE_DOCKER_IMAGES: "${TEX_IMAGE:-ghcr.io/ayaka-notes/texlive-full:2026.1}"
+      ALL_TEX_LIVE_DOCKER_IMAGE_NAMES: TeX Live 2026
+      # Eigene Vorlagen, zum Beispiel die der Hochschule. Veröffentlichen dürfen nur Admins.
+      OVERLEAF_TEMPLATE_GALLERY: "true"
+      # KI ist nur aktiv, wenn ein Key gesetzt und AI_ENABLED=true ist.
+      AI_ENABLED: "${AI_ENABLED:-false}"
+      AI_BASE_URL: "${AI_BASE_URL:-https://openrouter.ai/api/v1}"
+      AI_API_KEY: "${OPENROUTER_API_KEY:-}"
+      AI_MODEL: "${AI_MODEL:-deepseek/deepseek-v4.1-flash-1017}"
+      AI_MAX_STEPS: "${AI_MAX_STEPS:-8}"
+      GIT_BRIDGE_ENABLED: "true"
+      GIT_BRIDGE_HOST: git-bridge
+      GIT_BRIDGE_PORT: "8000"
+      # GitHub-Sync ist optional und standardmäßig aus, siehe deploy/env.example und docs/setup.md.
+      GITHUB_SYNC_ENABLED: "${GITHUB_SYNC_ENABLED:-false}"
+      GITHUB_SYNC_CLIENT_ID: "${GITHUB_SYNC_CLIENT_ID:-}"
+      GITHUB_SYNC_CLIENT_SECRET: "${GITHUB_SYNC_CLIENT_SECRET:-}"
+      GITHUB_SYNC_URL: "${GITHUB_SYNC_URL:-}"
+      GITHUB_TOKEN_CIPHER_PASSWORD: "${GITHUB_TOKEN_CIPHER_PASSWORD:-}"
+      # Dropbox-Sync ist optional und standardmäßig aus. Der Sync-Dienst läuft im App-Image.
+      DROPBOX_ENABLED: "${DROPBOX_ENABLED:-false}"
+      DROPBOX_APP_KEY: "${DROPBOX_APP_KEY:-}"
+      DROPBOX_APP_SECRET: "${DROPBOX_APP_SECRET:-}"
+      DROPBOX_APP_NAME: "${DROPBOX_APP_NAME:-}"
+      DROPBOX_TOKEN_CIPHER_PASSWORD: "${DROPBOX_TOKEN_CIPHER_PASSWORD:-}"
+      LANGUAGETOOL_URL: http://languagetool:8081
+    networks:
+      - default
+      - languagetool
+
+  # Hält das TeX-Image auf dem Host fest. Compile-Container leben nur kurz, deshalb
+  # gilt es sonst als ungenutzt, ein Aufräumen löscht es und jeder Compile schlägt fehl.
+  tex-image:
+    image: ${TEX_IMAGE:-ghcr.io/ayaka-notes/texlive-full:2026.1}
+    restart: unless-stopped
+    init: true
+    command: ["sleep", "infinity"]
+    user: "65534:65534"
+    network_mode: none
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges
+    mem_limit: 32m
+
+  # Rechtschreib- und Grammatikprüfung. Das interne Netz hat keinen Weg nach außen.
+  languagetool:
+    image: meyay/languagetool:6.8-14@sha256:80de71abb2d797511240c3b47e0b4d1ed855ada49c92c8d2ee152f9aa1725aec
+    restart: unless-stopped
+    user: "783:783"
+    read_only: true
+    tmpfs:
+      - /tmp:exec
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges
+    mem_limit: ${LANGUAGETOOL_MEM_LIMIT:-1500m}
+    environment:
+      DISABLE_FASTTEXT: "true"
+      JAVA_XMX: 1g
+      JAVA_GC: SerialGC
+      LOG_LEVEL: WARN
+      langtool_maxTextLength: "20000"
+      # Ohne Cache baut jede Anfrage die Regeln neu auf, auf Deutsch rund 30-mal langsamer.
+      # Kein pipelinePrewarming: Es hat auf dem Zielhost die Last stark erhöht.
+      langtool_pipelineCaching: "true"
+      langtool_maxPipelinePoolSize: "16"
+    networks:
+      - languagetool
+
+  git-bridge:
+    image: ${ULTRALEAF_GIT_BRIDGE_IMAGE:-ghcr.io/ben29030/ultraleaf/git-bridge:latest}
+    restart: unless-stopped
+    mem_limit: 768m
+    user: root
+    command: ["/server-pro-start.sh"]
+    expose:
+      - "8000"
+    volumes:
+      - "${DATA_PATH}/git-bridge:/data/git-bridge"
+    environment:
+      # Die API ist nur intern auf Port 3000 erreichbar, über nginx antwortet sie mit 401.
+      GIT_BRIDGE_API_BASE_URL: http://sharelatex:3000/api/v0/
+      GIT_BRIDGE_OAUTH2_SERVER: http://sharelatex
+      GIT_BRIDGE_POSTBACK_BASE_URL: http://git-bridge:8000
+      GIT_BRIDGE_ROOT_DIR: /data/git-bridge
+
+  mongo:
+    image: mongo:8.0
+    restart: unless-stopped
+    # MongoDB nimmt sich sonst etwa die Hälfte des RAM des gesamten Hosts.
+    command: "--replSet overleaf --wiredTigerCacheSizeGB ${MONGO_CACHE_GB:-0.5}"
+    mem_limit: ${MONGO_MEM_LIMIT:-1500m}
+    volumes:
+      - "${DATA_PATH}/mongo:/data/db"
+    expose:
+      - "27017"
+    healthcheck:
+      # Richtet beim ersten Lauf auch das Replica Set ein.
+      test: >-
+        mongosh --quiet --eval
+        'try { rs.status().ok } catch (e) { rs.initiate({_id: "overleaf", members: [{_id: 0, host: "mongo:27017"}]}).ok }'
+      # Jeder Lauf startet ein ganzes mongosh, daher nur beim Start im kurzen Takt.
+      interval: 60s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+      start_interval: 5s
+
+  redis:
+    image: redis:7.4
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    mem_limit: 256m
+    volumes:
+      - "${DATA_PATH}/redis:/data"
+    expose:
+      - "6379"
+
+networks:
+  languagetool:
+    internal: true

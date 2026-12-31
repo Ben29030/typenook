@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Backup – Typenook</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/lokal/design.css">
+<link rel="stylesheet" href="/lokal/seite.css">
+<script src="/lokal/seite.js" defer></script>
+<script src="/lokal/backup.js" defer></script>
+</head>
+<body>
+<main>
+  <a class="zurueck" href="/project"><img src="/lokal/marke/symbol.svg" alt="">Zurück zu den Projekten</a>
+  <h1>Backup</h1>
+  <p id="meldung" role="alert" hidden></p>
+
+  <section id="stand" hidden>
+    <h2>Stand</h2>
+    <p id="zusammenfassung"></p>
+    <p id="ziel"></p>
+    <table>
+      <thead><tr><th>Projekt oder Vorlage</th><th>Letztes Backup</th></tr></thead>
+      <tbody id="projekte"></tbody>
+    </table>
+    <p>
+      <button type="button" id="jetzt" class="haupt">Jetzt sichern</button>
+      <button type="button" id="aendern">Einstellungen ändern</button>
+      <button type="button" id="aus">Backup ausschalten</button>
+    </p>
+  </section>
+
+  <form id="einrichten" hidden>
+    <h2>Backup einrichten</h2>
+    <p>Typenook legt fertige Backup-Dateien in einen Ordner deiner Wahl, zum Beispiel in OneDrive, Nextcloud, auf ein Netzlaufwerk oder einen USB-Stick. Es meldet sich nirgends an und sendet selbst nichts.</p>
+
+    <h3>1. Ordner</h3>
+    <label for="ordner">Ordner für die Backups</label>
+    <input id="ordner" autocomplete="off" spellcheck="false" required>
+    <div class="auswahl" data-feld="ordner"></div>
+
+    <h3>2. Wiederherstellungsschlüssel</h3>
+    <div id="schluessel-da" hidden>
+      <p>Dieser Rechner hat schon einen Schlüssel. Die Backups lassen sich nur mit dem geheimen Teil öffnen, den du aufbewahrt hast.</p>
+      <button type="button" id="neuer-schluessel">Neuen Schlüssel erzeugen</button>
+    </div>
+    <div id="schluessel-neu">
+      <p><strong>Ohne diesen Schlüssel sind die Backups für immer unlesbar, auch für dich.</strong> Typenook speichert ihn nicht und kann ihn nicht noch einmal anzeigen. Lege ihn jetzt in deinem Passwortmanager ab, nicht im Backup-Ordner und nicht in einem Chat.</p>
+      <button type="button" id="erzeugen">Schlüssel erzeugen</button>
+      <div id="anzeige" hidden>
+        <label for="neu">Dein Wiederherstellungsschlüssel</label>
+        <input id="neu" readonly autocomplete="off" spellcheck="false">
+        <button type="button" id="kopieren">Kopieren</button>
+        <p id="ersetzt" hidden>Ältere Backups lassen sich weiter nur mit dem bisherigen Schlüssel öffnen. Bewahre beide auf.</p>
+        <label for="bestaetigung">Zur Kontrolle hier aus dem Passwortmanager einfügen</label>
+        <input id="bestaetigung" type="password" autocomplete="off">
+      </div>
+    </div>
+
+    <h3>3. Verschlüsselung</h3>
+    <label class="wahl"><input type="checkbox" id="klartext"> Backups nicht verschlüsseln. Das geht nur im OneDrive deiner Firma.</label>
+    <label class="wahl" id="firma-zeile" hidden><input type="checkbox" id="firma"> Ich bestätige: Dieser Ordner liegt im OneDrive meiner Firma, nicht in einem privaten und nicht in einem Hochschulkonto. Dort dürfen die Unternehmensdaten aus meinen Projekten liegen.</label>
+
+    <p>
+      <button type="submit" class="haupt">Speichern und sichern</button>
+      <button type="button" id="abbrechen" hidden>Abbrechen</button>
+    </p>
+  </form>
+
+  <form id="wiederherstellen">
+    <h2>Projekte und Vorlagen wiederherstellen</h2>
+    <p>Geht auch auf einem anderen Rechner. Vorhandene Projekte bleiben unverändert, jedes Backup wird ein neues Projekt mit Verlauf, benannten Ständen und Kommentaren.</p>
+    <label for="quelle">Ordner mit den Backups</label>
+    <input id="quelle" autocomplete="off" spellcheck="false" required>
+    <div class="auswahl" data-feld="quelle"></div>
+    <label for="schluessel">Wiederherstellungsschlüssel, bei unverschlüsselten Backups leer lassen</label>
+    <input id="schluessel" type="password" autocomplete="off">
+    <p><button type="submit">Backups anzeigen</button></p>
+    <table id="liste" hidden>
+      <thead><tr><th>Projekt oder Vorlage</th><th>Zeitpunkt</th><th>Größe</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p id="ergebnis" role="status"></p>
+  </form>
+
+  <details>
+    <summary>Wann und was gesichert wird</summary>
+    <ul>
+      <li>Typenook sichert, solange es läuft: jedes geänderte Projekt und jede geänderte Vorlage höchstens einmal je Stunde.</li>
+      <li>Enthalten sind alle Dateien des Projektordners, der Versionsverlauf, die benannten Stände, Kommentare und nachverfolgte Änderungen. Nicht enthalten sind Wörterbuch, Schlagwörter und Editor-Einstellungen.</li>
+      <li>Es bleiben alle Backups der letzten 24 Stunden, das letzte je Tag für 14 Tage und das letzte je Woche für ein halbes Jahr, mindestens aber drei je Projekt.</li>
+      <li>Ob OneDrive oder ein anderer Dienst die Datei schon hochgeladen hat, zeigt nur dessen eigenes Symbol.</li>
+      <li>Das Backup schützt nicht den Rechner selbst: Dort liegen Projekte und Verlauf unverschlüsselt.</li>
+    </ul>
+  </details>
+</main>
+</body>
+</html>

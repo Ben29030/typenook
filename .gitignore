@@ -1,0 +1,34 @@
+# Secrets und lokale Umgebung
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Betriebssystem und Editor
+.DS_Store
+.idea/
+.vscode/
+
+# Abhängigkeiten, Build- und Testartefakte
+node_modules/
+dist/
+build/
+coverage/
+*.log
+__pycache__/
+
+# Zusatzpaket der lokalen Version, siehe scripts/build-local-languagetool
+/languagetool/
+
+# Lokale Daten des Docker-Stacks
+deploy/data/
+
+# Lokale Agentendateien
+.claude/settings.local.json
+graphify-out/
+
+# Docker-Build, wird vor dem Build aus server-ce/ kopiert
+.dockerignore
+docker-compose.override.yml

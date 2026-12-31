@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Prüft die Lizenzen aller npm-Pakete in yarn.lock über die npm-Registry.
+
+Unbekannte oder nicht freigegebene Lizenzen führen zu Exit-Code 1, außer das Paket
+steht in docs/license-exceptions.txt. Braucht Netzzugriff, läuft daher nur in der CI.
+"""
+import json
+import re
+import sys
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+
+ALLOWED = {
+    "MIT", "MIT-0", "ISC", "0BSD", "BSD", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "Apache 2.0",
+    "BlueOak-1.0.0", "CC0-1.0", "CC-BY-3.0", "CC-BY-4.0", "Unlicense", "Python-2.0", "Artistic-2.0", "MPL-2.0", "WTFPL", "Zlib",
+}
+
+
+def allowed(licence):
+    normal = licence.strip("() ").replace("MIT License", "MIT").replace("Apache License, Version 2.0", "Apache-2.0")
+    known = {item.lower() for item in ALLOWED}
+    if " OR " in normal:
+        return any(part.strip("() ").lower() in known for part in normal.split(" OR "))
+    return all(part.strip("() ").lower() in known for part in normal.split(" AND "))
+
+
+def packages():
+    found, name = set(), None
+    for line in open("yarn.lock", encoding="utf-8"):
+        if line and not line.startswith((" ", "#")) and line.strip().endswith(":"):
+            first = line.strip().strip(':"').split(",")[0].strip()
+            match = re.match(r"^((?:@[^/]+/)?[^@]+)@npm:(?:((?:@[^/]+/)?[^@]+)@)?", first)
+            name = (match.group(2) or match.group(1)) if match else None
+        elif name and line.startswith("  version:"):
+            found.add((name, line.split()[1].strip('"')))
+            name = None
+    # Lokale Workspace-Pakete stehen nicht in der Registry und unter der Projektlizenz.
+    return sorted(item for item in found if "use.local" not in item[1])
+
+
+def lookup(item):
+    name, version = item
+    url = "https://registry.npmjs.org/" + name.replace("/", "%2F") + "/" + version
+    request = urllib.request.Request(url, headers={"User-Agent": "license-check"})
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                data = json.load(response)
+            value = data.get("license") or data.get("licenses")
+            if isinstance(value, list):
+                value = " OR ".join(str(v.get("type") if isinstance(v, dict) else v) for v in value)
+            if isinstance(value, dict):
+                value = value.get("type")
+            return name, version, str(value)
+        except OSError as error:
+            detail = f"FEHLER {error}"
+    return name, version, detail
+
+
+def main():
+    exceptions = {
+        line.split("#")[0].strip()
+        for line in open("docs/license-exceptions.txt", encoding="utf-8")
+        if line.split("#")[0].strip()
+    }
+    with ThreadPoolExecutor(16) as pool:
+        results = list(pool.map(lookup, packages()))
+    problems = [row for row in results if not allowed(row[2]) and f"{row[0]}@{row[1]}" not in exceptions]
+    print(f"{len(results)} Pakete geprüft, {len(problems)} offen")
+    for name, version, licence in problems:
+        print(f"  {name}@{version}: {licence}")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

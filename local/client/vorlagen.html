@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Eigene Vorlagen – Typenook</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/lokal/design.css">
+<link rel="stylesheet" href="/lokal/seite.css">
+<script src="/lokal/seite.js" defer></script>
+<script src="/lokal/vorlagen.js" defer></script>
+</head>
+<body>
+<main>
+  <a class="zurueck" href="/project"><img src="/lokal/marke/symbol.svg" alt="">Zurück zu den Projekten</a>
+  <h1>Eigene Vorlagen</h1>
+  <p id="meldung" role="alert" hidden></p>
+  <p id="ergebnis" role="status"></p>
+
+  <p id="leer" hidden>Du hast noch keine Vorlage. Speichere unten ein Projekt als Vorlage.</p>
+  <form id="anlegen" hidden>
+    <h2>Neues Projekt aus einer Vorlage</h2>
+    <label for="vorlage">Vorlage</label>
+    <select id="vorlage" required></select>
+    <label for="projektname">Name des neuen Projekts</label>
+    <input id="projektname" autocomplete="off" maxlength="150" required>
+    <p>
+      <button type="submit" class="haupt">Projekt anlegen</button>
+      <button type="button" id="loeschen">Vorlage löschen</button>
+    </p>
+  </form>
+
+  <form id="speichern">
+    <h2>Projekt als Vorlage speichern</h2>
+    <label for="projekt">Projekt</label>
+    <select id="projekt" required></select>
+    <label for="vorlagenname">Name der Vorlage</label>
+    <input id="vorlagenname" autocomplete="off" maxlength="150" required>
+    <p><button type="submit">Als Vorlage speichern</button></p>
+  </form>
+
+  <details>
+    <summary>Was eine Vorlage enthält</summary>
+    <ul>
+      <li>Alle Dateien des Projekts, dazu Compiler, Sprache und Hauptdatei. Verlauf und Kommentare bleiben beim Projekt.</li>
+      <li>Jede Vorlage ist ein Ordner unter „<span id="ort"></span>“. Du kannst dort auch selbst einen Ordner ablegen.</li>
+      <li>Gelöschte und ersetzte Vorlagen liegen im Papierkorb von Typenook.</li>
+    </ul>
+  </details>
+</main>
+</body>
+</html>

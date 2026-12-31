@@ -1,0 +1,23 @@
+# Quellarchive zu den mitgelieferten Programmen: SHA-256, Datei, Herkunft. Geprüft am 2026-12-31, siehe ADR 0007.
+# Zuerst TeX Live, Perl für latexmk und Biber, danach Bibliotheken in biber.exe und Perl-Module.
+cb120d314d3ceb23ac608af17ddd2c623afcf02331f400a0f25eead5b8ac1d70  texlive-20260301-source.tar.xz  https://ftp.math.utah.edu/pub/tex/historic/systems/texlive/2026/texlive-20260301-source.tar.xz
+e093ef184d7f9a1b9797e2465296f55510adb6dab8842b0c3ed53329663096dc  perl-5.42.0.tar.gz  https://www.cpan.org/src/5.0/perl-5.42.0.tar.gz
+f9be547f73385868bcf190ebcf7186d6cb6ff98d20e1c84fea3fc71410971d58  biber-2.24.tar.gz  https://github.com/plk/biber/archive/refs/tags/v2.24.tar.gz
+87b565e89a9a684fe4ebeeddb8399dce2599f9c9049854ca8c0dfbdea0e21912  gmp-6.1.2.tar.xz  https://ftp.gnu.org/gnu/gmp/gmp-6.1.2.tar.xz
+e6a1b1b589654277ee790cce3734f07876ac4ccfaecbee8afa0b649cf529cc04  libiconv-1.16.tar.gz  https://ftp.gnu.org/gnu/libiconv/libiconv-1.16.tar.gz
+ddb04774f1e32f0c49751e21b67216ac87852ceb056b75209af2443400636d46  openssl-1.1.1g.tar.gz  https://github.com/openssl/openssl/releases/download/OpenSSL_1_1_1g/openssl-1.1.1g.tar.gz
+58a5c05a2951f8b47656b676ce1017921a29f6b1419c45e3baed0d6435ba03f5  libxml2-2.9.9.tar.xz  https://download.gnome.org/sources/libxml2/2.9/libxml2-2.9.9.tar.xz
+3944d3a74b4ca6b40f59967e2a587abc6994f6935d697d9fa1b8edd722513e90  libxslt-1.1.33.tar.xz  https://download.gnome.org/sources/libxslt/1.1/libxslt-1.1.33.tar.xz
+785473f07673b197e1c29964e9445ed969ee0b4b2adf51d7bebec6887cd3514c  Cpanel-JSON-XS-4.40.tar.gz  https://cpan.metacpan.org/authors/id/R/RU/RURBAN/Cpanel-JSON-XS-4.40.tar.gz
+7d64eb2dfa87ead010cdf55c8a1bdfde50b7b5852d7cb8cf2304f55bea2eb007  ExtUtils-InstallPaths-0.015.tar.gz  https://cpan.metacpan.org/authors/id/L/LE/LEONT/ExtUtils-InstallPaths-0.015.tar.gz
+82b79ce680251045c244ee059626fecbf98270bed1467f0175ff5ea91071437e  HTTP-Message-7.01.tar.gz  https://cpan.metacpan.org/authors/id/O/OA/OALDERS/HTTP-Message-7.01.tar.gz
+bd10452c9f24d4b4fe594126e3ad231bab6cebf16acda40a4e8dc784907eb87f  Module-Build-Tiny-0.052.tar.gz  https://cpan.metacpan.org/authors/id/L/LE/LEONT/Module-Build-Tiny-0.052.tar.gz
+adeac0752440b2da094e8036bab6c857e22172457658868f5ac364f0c7b35481  Mozilla-CA-20250602.tar.gz  https://cpan.metacpan.org/authors/id/L/LW/LWP/Mozilla-CA-20250602.tar.gz
+290ed9a97b05c7935b048e6d2a356035871fca98ad72c01c5961726adf85c83c  Net-HTTP-6.24.tar.gz  https://cpan.metacpan.org/authors/id/O/OA/OALDERS/Net-HTTP-6.24.tar.gz
+be0102fdcea8d43f1b02ef2ef94345ac4bbc7b6c66ece2ddd1a3593d8371ba1b  Socket-2.040.tar.gz  https://cpan.metacpan.org/authors/id/P/PE/PEVANS/Socket-2.040.tar.gz
+42781e9943a7a215e662c4973b9feafdc019fd16469bdb849a8537ee58956273  Test-Deep-1.205.tar.gz  https://cpan.metacpan.org/authors/id/R/RJ/RJBS/Test-Deep-1.205.tar.gz
+b8d2cccf9ee467271bc478f9cf7eba49545452be9302ae359bc538b8bf687cd6  Test-Fatal-0.018.tar.gz  https://cpan.metacpan.org/authors/id/R/RJ/RJBS/Test-Fatal-0.018.tar.gz
+8fe65cfc0261ed3c8a4395f0524286f5719669fe305f9b03b16cf3684d62cd70  Test-Harness-3.52.tar.gz  https://cpan.metacpan.org/authors/id/L/LE/LEONT/Test-Harness-3.52.tar.gz
+de64c779a212ff1821896c5ca2bb69e74767d2674cee411e777deea7a22604a8  URI-5.34.tar.gz  https://cpan.metacpan.org/authors/id/O/OA/OALDERS/URI-5.34.tar.gz
+ab30552f194e8b5ae3ac0885132fd1d4ea04c4c7fe6555765b98f01af70c1736  libwww-perl-6.81.tar.gz  https://cpan.metacpan.org/authors/id/O/OA/OALDERS/libwww-perl-6.81.tar.gz
+8c67d5c85bb11720eeb01776cdddece4dc7d1480b73b9676799f95b6ea97021c  Text-BibTeX-1.00.tar.gz  https://cpan.metacpan.org/authors/id/A/AM/AMBS/Text-BibTeX-1.00.tar.gz

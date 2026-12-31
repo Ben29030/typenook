@@ -1,0 +1,15 @@
+# Ausnahmen für scripts/check-licenses, je Zeile name@version.
+# Alle sind von Upstream geerbt. Ohne Angabe heißt: keine Lizenz in den Registry-Metadaten,
+# das Paket selbst ist noch nicht geprüft (Prüflücke, siehe docs/spikes/s1-herkunft-lizenzen.md).
+@auth0/xmldom@0.1.21 # LGPL, mit AGPL kombinierbar
+@customerio/cdp-analytics-node@0.3.9
+base64id@0.1.0
+cluster@0.7.7
+pause@0.0.1
+precond@0.2.3
+redis@0.7.3
+require-like@0.1.2
+stack-trace@0.0.9
+thirty-two@1.0.2
+timekeeper@0.0.4
+valid-url@1.0.9

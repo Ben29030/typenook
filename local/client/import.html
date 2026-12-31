@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Projekte importieren – Typenook</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/lokal/design.css">
+<link rel="stylesheet" href="/lokal/seite.css">
+<script src="/lokal/seite.js" defer></script>
+<script src="/lokal/import.js" defer></script>
+</head>
+<body>
+<main>
+  <a class="zurueck" href="/project"><img src="/lokal/marke/symbol.svg" alt="">Zurück zu den Projekten</a>
+  <h1>Projekte aus ZIP-Dateien</h1>
+  <p id="meldung" role="alert" hidden></p>
+
+  <form id="import">
+    <label for="dateien">ZIP-Dateien</label>
+    <input id="dateien" type="file" accept=".zip,application/zip" multiple required>
+    <p>Jedes Projekt wird neu angelegt. Vorhandene Projekte bleiben unverändert.</p>
+    <p><button type="submit" class="haupt">Importieren</button></p>
+  </form>
+
+  <section id="ergebnis" aria-live="polite" hidden>
+    <h2 id="summe"></h2>
+    <table>
+      <thead><tr><th scope="col">Projekt</th><th scope="col">Ergebnis</th></tr></thead>
+      <tbody id="liste"></tbody>
+    </table>
+  </section>
+
+  <details>
+    <summary>Alle Projekte vom Server holen</summary>
+    <ul>
+      <li>In der Projektliste des Servers alle Projekte ankreuzen und auf das Symbol zum Herunterladen klicken. Der Browser lädt eine einzige ZIP-Datei. Diese hier auswählen, ohne sie zu entpacken.</li>
+      <li>Es kommen die Dateien mit. Verlauf, Kommentare, Stichwörter und Projekteinstellungen bleiben auf dem Server.</li>
+      <li>Noch nicht angenommene Vorschläge werden zu gewöhnlichem Text. Nimm sie vorher auf dem Server an oder lehne sie ab.</li>
+    </ul>
+  </details>
+</main>
+</body>
+</html>

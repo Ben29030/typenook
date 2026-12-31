@@ -1,0 +1,190 @@
+/* Farben und Schrift der lokalen Version: neutrale Flächen, ein Blau, IBM Plex Sans, keine Schatten.
+   Gilt für die gebaute Oberfläche und die Hilfsseiten. Die Oberfläche leitet fast alles aus den Paletten
+   neutral, green und blue ab, deshalb genügt es, diese umzufärben. */
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-weight: 400;
+  font-display: swap;
+  src: url('/lokal/schrift/ibm-plex-sans-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+  src: url('/lokal/schrift/ibm-plex-sans-400-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-weight: 500;
+  font-display: swap;
+  src: url('/lokal/schrift/ibm-plex-sans-500.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-weight: 600 700;
+  font-display: swap;
+  src: url('/lokal/schrift/ibm-plex-sans-600.woff2') format('woff2');
+}
+
+/* Eigene Zusätze. Der Name des hellen Designs steht am body. */
+:root,
+[data-theme='light'] {
+  --l-page: #f5f6f7;
+  --l-paper: #fff;
+  --l-paper-2: #f2f4f6;
+  --l-sunken: #e8eaed;
+  --l-ink: #16181d;
+  --l-muted: #59606b;
+  --l-rule: #dfe2e6;
+  --l-control: #b9bfc8;
+  --l-accent: #1d5bbf;
+  --l-accent-hover: #174a9c;
+  --l-accent-ink: #fff;
+  --l-accent-soft: #edf3fc;
+  --l-danger: #b3261e;
+  --l-warn: #7f5300;
+  --l-ok: #1f6d43;
+}
+[data-theme='default'] {
+  --l-page: #111317;
+  --l-paper: #1a1d23;
+  --l-paper-2: #20242b;
+  --l-sunken: #2a2e36;
+  --l-ink: #eceef1;
+  --l-muted: #a0a7b2;
+  --l-rule: #2f333c;
+  --l-control: #4a505b;
+  --l-accent: #7fb0ff;
+  --l-accent-hover: #a3c6ff;
+  --l-accent-ink: #0b1320;
+  --l-accent-soft: #1c2a40;
+  --l-danger: #ff9a90;
+  --l-warn: #e2b764;
+  --l-ok: #7fd0a0;
+}
+
+/* html davor, weil die Oberfläche später weitere Stildateien mit eigenen Werten für :root nachlädt. */
+html:root {
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --bs-font-sans-serif: var(--font-sans);
+  --bs-border-radius-pill: 6px;
+  --navbar-btn-border-radius: 6px;
+  --ds-font-family-sans: 'IBM Plex Sans';
+  --border-radius-base: 6px;
+  --border-radius-large: 8px;
+  --border-radius-full: 6px;
+
+  --neutral-05: #f9fafb;
+  --neutral-10: #f2f4f6;
+  --neutral-20: #dfe2e6;
+  --neutral-30: #c3c8cf;
+  --neutral-40: #a0a7b2;
+  --neutral-50: #8b929d;
+  --neutral-60: #6b727d;
+  --neutral-70: #4a505b;
+  --neutral-80: #2a2e36;
+  --neutral-85: #20242b;
+  --neutral-90: #16181d;
+  --green-10: #edf3fc;
+  --green-15: #dde8f9;
+  --green-20: #c3d6f5;
+  --green-30: #7fb0ff;
+  --green-40: #5b92ea;
+  --green-50: #1d5bbf;
+  --green-60: #174a9c;
+  --green-65: #143f86;
+  --green-70: #143f86;
+  --blue-10: #edf3fc;
+  --blue-20: #c3d6f5;
+  --blue-30: #7fb0ff;
+  --blue-40: #a3c6ff;
+  --blue-50: #1d5bbf;
+  --blue-60: #174a9c;
+  --blue-70: #143f86;
+
+  --bg-light-tertiary: #e8eaed;
+  --bg-dark-primary: #1a1d23;
+  --bg-dark-secondary: #20242b;
+  --bg-dark-tertiary: #2a2e36;
+  --content-secondary: #59606b;
+  --content-secondary-dark: #a0a7b2;
+  --content-disabled-dark: #7a818d;
+  --content-danger: #b3261e;
+  --content-warning: #7f5300;
+  --content-positive: #1f6d43;
+  --content-danger-dark: #ff9a90;
+  --content-warning-dark: #e2b764;
+  --content-positive-dark: #7fd0a0;
+  --border-divider-dark: #2f333c;
+  --border-dark-divider: #2f333c;
+  --border-primary: #8b929d;
+  --border-primary-dark: #7a818d;
+  --input-field-border-color: #8b929d;
+  --notification-bg-success: #eaf5ee;
+  --notification-border-success: #b5d9c3;
+  --notification-icon-success: #1f6d43;
+}
+
+html .btn,
+html button.uppy-Dashboard-browse {
+  --bs-btn-font-family: var(--font-sans);
+  --bs-btn-font-weight: 500;
+  --bs-btn-border-radius: 6px;
+}
+html .btn-group {
+  border-radius: 6px;
+}
+/* Diese Stellen sind in der Oberfläche fest grün eingefärbt. */
+html .form-check-input:checked,
+html .form-check-input:is([type='checkbox']):indeterminate {
+  border-color: #1d5bbf;
+  background-color: #1d5bbf;
+}
+html .form-range::-webkit-slider-thumb {
+  background-color: #1d5bbf;
+}
+html .dropdown-menu {
+  --bs-dropdown-link-active-bg: #1d5bbf;
+}
+html .nav-pills {
+  --bs-nav-pills-link-active-bg: #1d5bbf;
+}
+html .btn-primary {
+  --bs-btn-disabled-bg: #1d5bbf;
+  --bs-btn-disabled-border-color: #1d5bbf;
+}
+:is(h1, h2, h3, h4, h5, h6),
+:is(.h1, .h2, .h3, .h4, .h5, .h6),
+.symbol-palette-header-outer {
+  font-family: var(--font-sans);
+}
+
+/* Der gewählte Eintrag ist grau und halbfett, Blau bleibt für das, was man drücken kann. */
+html:root body[data-theme] {
+  --ds-nav-active-bg: var(--l-sunken);
+  --ds-nav-active-color: var(--l-ink);
+  --ide-rail-link-active-background: var(--l-sunken);
+  --ide-rail-link-active-color: var(--l-ink);
+  --file-tree-item-selected-bg: var(--l-sunken);
+  --file-tree-item-selected-color: var(--l-ink);
+  --outline-item-highlight-bg: var(--l-sunken);
+  --outline-item-highlight-color: var(--l-ink);
+  --command-palette-selected-bg: var(--l-sunken);
+  --command-palette-selected-color: var(--l-ink);
+  --command-palette-description-selected-color: var(--l-muted);
+  --history-change-entry-selected-bg: var(--l-accent-soft);
+  accent-color: var(--l-accent);
+}
+html:root body[data-theme='default'] {
+  --ds-nav-content-bg-secondary: #111317;
+  --pdf-bg: #111317;
+}
+html:root body[data-theme='light'] {
+  --ds-nav-content-bg-secondary: #f5f6f7;
+  --pdf-bg: #e8eaed;
+  --toolbar-btn-active-color: #fff;
+}
+::selection {
+  background: color-mix(in srgb, var(--l-accent) 28%, transparent);
+}

@@ -1,0 +1,269 @@
+/* Blendet aus, was es in der lokalen Version nicht gibt. Die gebaute Oberfläche bleibt unverändert.
+   Bei einem Upstream-Update prüfen, ob die Auswahl noch passt. */
+
+/* Editor: Teilen */
+.ide-redesign-toolbar-actions > :has(> .btn-primary:not([aria-label='Verlauf'])),
+/* Kontoeinstellungen */
+[href='/user/settings'],
+/* Projektliste: „Mit dir geteilt“, Konto-Menü und Herstellerhinweis */
+.project-list-filters > li:nth-child(3):has(> .sidebar-filter-button),
+.ds-nav-dropdown:has(.ds-nav-page-switcher-item),
+.ds-nav-ds-name,
+/* Umfrage des Herstellers bei Google, sonst nur für Screenreader zu hören */
+.notification-entry:has([href^='https://docs.google.com/forms/']),
+/* Projektliste: Besitzer, das bist immer du */
+.project-dash-table .dash-cell-owner,
+.project-dash-table .dash-cell-date-owner span + span,
+/* Gliederung: Verweis auf die Hilfe des Herstellers */
+.outline-body-link {
+  display: none !important;
+}
+
+/* Projektliste: Logo vor dem Namen, ruhige Tabelle */
+.navbar-default .navbar-header .navbar-brand .navbar-title {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding-left: 12px;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.navbar-brand .navbar-title::before {
+  width: 28px;
+  height: 28px;
+  background: url('/lokal/marke/symbol.svg') center / contain no-repeat;
+  content: '';
+}
+.project-ds-nav-page .project-list-wrapper ul.project-list-filters > .dropdown-header {
+  padding-inline: 12px;
+  overflow: visible;
+  color: var(--l-muted);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: normal;
+}
+.project-list-title {
+  color: var(--l-ink) !important;
+  font-size: 24px !important;
+  line-height: 32px !important;
+}
+.project-dash-table .dash-cell-name a {
+  color: var(--l-ink);
+  font-weight: 500;
+}
+.table-container-bordered {
+  border-color: var(--l-rule) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+
+/* Editor: Logo führt zurück zu den Projekten */
+body[data-theme] {
+  --redesign-toolbar-logo-url: url('/lokal/marke/symbol.svg');
+  --editor-header-logo-background: url('/lokal/marke/symbol.svg') center / contain no-repeat;
+}
+.file-tree-inner [aria-selected='true'] .entity-name {
+  font-weight: 600;
+}
+
+/* Kurze Hinweise im Editor, siehe verbindung.js, editor.js und backup-hinweis.js */
+.lokal-hinweis {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2000;
+  max-width: 420px;
+  padding: 14px 16px;
+  border: 1px solid var(--l-control);
+  border-radius: 8px;
+  background: var(--l-paper);
+  color: var(--l-ink);
+  font-size: 15px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+.lokal-hinweis p {
+  margin: 0 0 10px;
+}
+.lokal-hinweis p:last-child {
+  margin-bottom: 0;
+}
+.lokal-hinweis a {
+  color: var(--l-accent);
+}
+.lokal-hinweis a:hover {
+  color: var(--l-accent-hover);
+}
+.lokal-hinweis button {
+  min-height: 36px;
+  margin-right: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--l-control);
+  border-radius: 6px;
+  background: var(--l-paper);
+  color: inherit;
+  font-weight: 500;
+}
+.lokal-hinweis button:hover {
+  background: var(--l-paper-2);
+}
+.lokal-hinweis button.haupt {
+  border-color: var(--l-accent);
+  background: var(--l-accent);
+  color: var(--l-accent-ink);
+}
+.lokal-hinweis button.haupt:hover {
+  background: var(--l-accent-hover);
+}
+.lokal-hinweis button:disabled {
+  opacity: 0.6;
+}
+.lokal-hinweis + .lokal-hinweis {
+  bottom: 180px;
+}
+
+/* Vorlagen und Backup in der Seitenleiste, auf schmalen Fenstern unter der Liste. Siehe backup-hinweis.js */
+.lokal-leiste {
+  display: flex;
+  flex-direction: column;
+}
+.lokal-leiste a {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 8px 12px;
+  border-radius: 6px;
+  color: var(--l-muted);
+  font-size: 15px;
+  line-height: 22px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.lokal-leiste a:hover {
+  background: var(--l-paper-2);
+  color: var(--l-ink);
+}
+.lokal-leiste svg {
+  flex: none;
+  margin-top: 1px;
+}
+.lokal-leiste small {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+}
+.lokal-leiste .lokal-backup-fehler {
+  color: var(--l-danger);
+}
+body > .lokal-leiste {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 1000;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  border-top: 1px solid var(--l-rule);
+  background: var(--l-paper);
+}
+
+/* Gliederung des ganzen Dokuments, siehe editor.js */
+.lokal-gliederung .outline-container > .outline-pane {
+  display: none;
+}
+.lokal-aufbau {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--l-paper);
+  color: var(--l-ink);
+  font-size: 14px;
+  line-height: 20px;
+}
+.lokal-aufbau header {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px 6px 12px;
+}
+.lokal-aufbau h4 {
+  margin: 0;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.lokal-aufbau select {
+  max-width: 60%;
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--l-paper);
+  color: var(--l-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.lokal-aufbau select:hover {
+  border-color: var(--l-control);
+}
+.lokal-aufbau ul {
+  flex: 1;
+  margin: 0;
+  padding: 0 4px 12px;
+  overflow: auto;
+  list-style: none;
+}
+.lokal-aufbau li button {
+  display: block;
+  width: 100%;
+  padding: 4px 8px 4px calc(8px + var(--tiefe, 0) * 14px);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.lokal-aufbau li button:hover {
+  background: var(--l-paper-2);
+}
+.lokal-aufbau li button[aria-current] {
+  background: var(--l-sunken);
+  font-weight: 600;
+}
+.lokal-aufbau li small {
+  color: var(--l-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.lokal-aufbau li .fehlt {
+  color: var(--l-danger);
+}
+.lokal-aufbau p {
+  margin: 0;
+  padding: 4px 12px 12px;
+  color: var(--l-muted);
+}
+.lokal-aufbau :focus-visible,
+.lokal-hinweis :focus-visible,
+.lokal-leiste :focus-visible {
+  outline: 2px solid var(--l-accent);
+  outline-offset: -2px;
+}
+.lokal-leiste a,
+.ds-nav-sidebar-lower .ds-nav-page-switcher-item {
+  font-size: 15px !important;
+}
+.file-tree-toolbar .file-tree-toolbar-action-button {
+  width: 27px;
+  padding: 4px 3px;
+}
+.compile-button {
+  border-radius: 6px 0 0 6px !important;
+}
+.ide-settings-tab-link {
+  text-align: left;
+}

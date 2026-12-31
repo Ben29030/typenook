@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Packt den Quellcode eines Commits ohne interne Dateien. Lädt nichts hoch.
+
+Aufruf: scripts/quellstand ZIEL.tar.xz [COMMIT]
+Enthalten ist alles, was zum Bauen von Oberfläche und Paket nötig ist. Bricht ab, wenn danach noch ein gesperrter
+Begriff vorkommt. Dasselbe Archiv liegt den Paketen bei und ist die Grundlage für ein öffentliches Repository.
+"""
+import io
+import re
+import subprocess
+import sys
+import tarfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+README = "scripts/quellstand-readme.md"
+# Interne Doku, Regeln für Agenten, CI und Betrieb des eigenen Servers
+INTERNAL = re.compile(
+    r"^(PROGRESS\.md|AGENTS\.md|CLAUDE\.md|CONTRIBUTING\.md|README\.md|\.claude/|\.github/|\.devcontainer/|doc/|docs/|deploy/|scripts/(check|check-repo|smoke-test|quellstand-readme\.md|quellstand-gesperrt\.txt)$)"
+)
+# Davon brauchen die Bauskripte trotzdem
+NEEDED = {"docs/performance/lokales-tex/baue-paket.py", "docs/license-exceptions.txt", "deploy/compose.yaml"}
+BLOCKED = ROOT / "scripts/quellstand-gesperrt.txt"
+# Voreinstellungen der Serverversion zeigen sonst auf das nicht öffentliche Repository.
+RELINKED = {"deploy/compose.yaml", "services/web/config/settings.defaults.js"}
+RELINK = (b"https://github.com/Ben29030/ultraleaf", b"https://github.com/Ben29030/typenook")
+
+
+def git(*args):
+    return subprocess.run(["git", "-C", ROOT, *args], check=True, capture_output=True).stdout
+
+
+def tree(commit):
+    """Liefert { Pfad: (TarInfo, Inhalt) } des bereinigten Stands."""
+    # Wer das öffentliche Archiv neu packt, hat die interne Liste nicht und braucht sie auch nicht.
+    lines = BLOCKED.read_text(encoding="utf-8").splitlines() if BLOCKED.exists() else []
+    blocked = [(re.compile(line.removeprefix("text:").encode()), line.startswith("text:")) for line in lines if line and not line.startswith("#")]
+    # Im veröffentlichten Stand heißt die Vorlage schon README.md.
+    keep = NEEDED if git("ls-tree", "--name-only", commit, "--", README) else NEEDED | {"README.md"}
+    files, found = {}, []
+    with tarfile.open(fileobj=io.BytesIO(git("archive", "--format=tar", commit))) as source:
+        for info in source:
+            if info.isdir() or (INTERNAL.match(info.name) and info.name not in keep and info.name != README):
+                continue
+            data = source.extractfile(info).read() if info.isfile() else b""
+            if info.name == README:
+                info.name = "README.md"
+            if info.name in RELINKED:
+                data = data.replace(*RELINK)
+                info.size = len(data)
+            for pattern, only_text in blocked:
+                hit = pattern.search(info.name.encode()) or (not (only_text and b"\0" in data) and pattern.search(data))
+                if hit:
+                    found.append(f"{info.name}: {hit[0].decode(errors='replace')}")
+            files[info.name] = (info, data)
+    if found:
+        sys.exit("Gesperrte Begriffe, es ist nichts entstanden:\n" + "\n".join(found))
+    if "README.md" not in files:
+        sys.exit(f"{README} fehlt in {commit}.")
+    return files
+
+
+def write(target, commit, folder):
+    files = tree(commit)
+    with tarfile.open(target, "x:xz", preset=6) as out:
+        for name, (info, data) in sorted(files.items()):
+            info.name = f"{folder}/{name}"
+            info.uid = info.gid = 0
+            info.uname = info.gname = ""
+            out.addfile(info, io.BytesIO(data) if info.isfile() else None)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) not in (2, 3):
+        sys.exit(__doc__)
+    target = Path(sys.argv[1])
+    write(target, sys.argv[2] if len(sys.argv) > 2 else "HEAD", target.name.removesuffix(".tar.xz"))
+    print(f"{target}: {target.stat().st_size / 1e6:.0f} MB")

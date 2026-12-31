@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Stellt das Zusatzpaket LanguageTool für Deutsch und Englisch zusammen. Lädt nichts: LanguageTool kommt aus dem
+# Docker-Image, das deploy/compose.yaml festlegt, Java aus einem schon entpackten Ordner.
+# Aufruf: scripts/build-local-languagetool ZIEL [JAVA]
+# JAVA ist der Ordner mit bin/ einer Java-Laufzeit ab Version 21. Ohne ihn fehlt Java im Paket.
+# Zum Übersetzen des Startprogramms braucht der Mac ein JDK ab Version 21.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+target=${1:?Aufruf: scripts/build-local-languagetool ZIEL [JAVA]}
+java=${2:-}
+[ ! -e "$target" ] || { echo "$target gibt es schon." >&2; exit 1; }
+if [ -n "$java" ] && [ ! -x "$java/bin/java" ] && [ ! -f "$java/bin/java.exe" ]; then
+  echo "$java enthält kein bin/java." >&2
+  exit 1
+fi
+image=$(sed -n 's/^ *image: *\(meyay\/languagetool\)[^@]*\(@sha256:[0-9a-f]*\)$/\1\2/p' deploy/compose.yaml)
+[ -n "$image" ]
+docker image inspect "$image" >/dev/null || { echo "Das Image $image fehlt auf diesem Rechner." >&2; exit 1; }
+
+container=$(docker create --network none "$image")
+trap 'docker rm "$container" >/dev/null' EXIT
+mkdir -p "$target"
+docker cp "$container:/languagetool" "$target/programm"
+app=$target/programm
+
+# Die Klassen und kurzen Wortlisten aller Sprachen braucht LanguageTool beim Start, Wörterbücher und Regeln nicht.
+for kind in resource rules; do
+  for dir in "$app/org/languagetool/$kind"/*/; do
+    case $(basename "$dir") in de | en) continue ;; esac
+    find "$dir" -type f ! -name '*.class' ! -name common_words.txt -delete
+  done
+done
+find "$app/org" -type d -empty -delete
+for name in asturian catalan dutch french portuguese spanish; do rm "$app/libs/$name-pos-dict.jar"; done
+rm "$app"/libs/{hanlp,languagetool-ga-dicts,lucene-gosen-ipadic,morfologik-crh-lt,morfologik-ukrainian-lt}.jar
+rm "$app"/testrules.{bat,sh} "$app/logback.xml"
+
+javac --release 21 -cp "$app/languagetool-server.jar" -d "$app" local/languagetool/Waechter.java
+[ -z "$java" ] || cp -RL "$java" "$target/java"
+echo "LanguageTool liegt in $target ($(du -sh "$target" | cut -f1))."

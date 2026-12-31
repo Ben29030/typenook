@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""Packt Typenook für Windows. Vorher scripts/build-local ausführen und die Version in local/version.json erhöhen.
+
+Aufruf: scripts/pack-local voll ZIEL.zip PROGRAMME
+        scripts/pack-local update ZIEL.zip [MINDESTENS]
+PROGRAMME ist der Ordner aus scripts/build-local-tex mit tex/, node/ und lizenzen/ für Windows.
+„update“ enthält nur die App. Es gilt erst mit Unterschrift, siehe scripts/update-signieren.mjs. MINDESTENS ist die
+älteste Version, deren volles Paket die nötigen TeX- und Node-Fassungen mitbringt, ohne Angabe 0.5.0.
+Beide enthalten den Quellcode des Commits. Deshalb müssen alle Änderungen committet sein.
+"""
+import importlib.machinery
+import importlib.util
+import json
+import subprocess
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BUILD = ROOT / "local/build"
+MAX_PATH = 170
+# Dateien außerhalb von local/, die der Dienst mitbenutzt. local/test/paket.test.mjs prüft die Liste.
+SHARED = [
+    "LICENSE",
+    "libraries/ranges-tracker/index.cjs",
+    "services/clsi/app/js/SynctexOutputParser.js",
+    "services/clsi/package.json",
+    "services/document-updater/app/js/sharejs/types/helpers.js",
+    "services/document-updater/app/js/sharejs/types/text.js",
+    "services/document-updater/package.json",
+    "services/web/app/src/Features/Metadata/packageMapping.mjs",
+    "services/web/frontend/js/ide/log-parser/bib-log-parser.ts",
+    "services/web/frontend/js/ide/log-parser/latex-log-parser.ts",
+    "services/web/app/templates/project_files/mainbasic.tex",
+    "services/web/app/templates/project_files/example-project/main.tex",
+    "services/web/app/templates/project_files/example-project/sample.bib",
+    "services/web/app/templates/project_files/example-project/frog.jpg",
+]
+# Daraus entsteht die Oberfläche. Seit dem Commit in version.json darf sich hier nichts geändert haben.
+INTERFACE = ["services", "libraries", "server-ce", "tools", "package.json", "yarn.lock", "scripts/prepare-build"]
+# Galerie des Servers mit für Windows zu langen Namen und Werbematerial von Overleaf, beides zeigt die lokale Version nicht.
+UNUSED = ["/js/modules/template-gallery/", "/img/website-redesign/", "/img/teasers/", "/static/brochures/", "/static/campus-challenge/", "/static/partners/"]
+COMPONENTS = """Weitere Bestandteile der App
+
+- ws 8.21.0: MIT, siehe local/vendor/ws/LICENSE
+- diff-match-patch 1.0.5: Apache-2.0, siehe local/vendor/diff-match-patch
+- age-encryption 0.4.0 mit noble und scure: BSD-3-Clause und MIT, siehe local/vendor/age
+- IBM Plex Sans: OFL-1.1, siehe local/client/schrift/IBM-Plex-LICENSE.txt
+- Schriften von PDF.js (Foxit, Liberation): siehe local/build/oberflaeche/fonts/pdfjs-dist
+- Wörterbücher für Deutsch und Englisch (Hunspell): siehe local/build/oberflaeche/js/dictionaries
+
+"""
+
+
+def git(*args):
+    return subprocess.run(["git", "-C", ROOT, *args], check=True, capture_output=True, text=True).stdout
+
+
+def windows_text(file):
+    return "\ufeff" + file.read_text(encoding="utf-8").replace("\n", "\r\n")
+
+
+def crlf(file):
+    # cmd erwartet CRLF.
+    return file.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+
+
+def app(version):
+    """Dateien der App: Name im Paket und Pfad oder Inhalt. Aufgebaut wie das Repository."""
+    for name in SHARED:
+        yield name, ROOT / name
+    tracked = [name for name in git("ls-files", "-z", "local").split("\0") if name]
+    for name in tracked:
+        if name.startswith("local/paket/") or name.endswith((".command", ".gitignore", ".gitattributes")):
+            continue
+        yield name, json.dumps(version) if name == "local/version.json" else ROOT / name
+    constants = json.loads((BUILD / "konstanten.json").read_text(encoding="utf-8"))
+    constants["languages"] = [item for item in constants["languages"] if item["code"][:2] in ("de", "en")]
+    yield "local/build/konstanten.json", json.dumps(constants)
+    for file in sorted((BUILD / "oberflaeche").rglob("*")):
+        name = file.relative_to(ROOT).as_posix()
+        foreign = "/js/dictionaries/" in name and file.name[:3] not in ("de_", "en_") and "LICENSE" not in file.name.upper()
+        if file.is_file() and not foreign and not any(part in name for part in UNUSED) and file.name != ".DS_Store":
+            yield name, file
+    yield "lizenzen/oberflaeche.txt", COMPONENTS + (BUILD / "lizenzen.txt").read_text(encoding="utf-8")
+
+
+def main():
+    if len(sys.argv) not in (3, 4) or sys.argv[1] not in ("voll", "update"):
+        sys.exit(__doc__)
+    kind, target = sys.argv[1], Path(sys.argv[2])
+    runtime = Path(sys.argv[3]) if kind == "voll" else None
+    if runtime and not all((runtime / f).is_file() for f in ("node/node.exe", "tex/bin/windows/latexmk.exe", "lizenzen/programme.txt")):
+        sys.exit(f"{runtime} enthält node/, tex/ und lizenzen/ für Windows nicht vollständig")
+    if git("status", "--porcelain"):
+        sys.exit("Es gibt nicht committete Änderungen. Der beigelegte Quellcode würde nicht zum Paket passen.")
+    version = json.loads((ROOT / "local/version.json").read_text(encoding="utf-8"))
+    built_from = version.pop("oberflaeche")
+    known = subprocess.run(["git", "-C", ROOT, "cat-file", "-e", built_from], capture_output=True).returncode == 0
+    if not known:
+        print(f"Achtung: {built_from} ist hier unbekannt. Ob die Oberfläche zum Quellcode passt, ist nicht geprüft.", file=sys.stderr)
+    changed = git("diff", "--name-only", built_from, "HEAD", "--", *INTERFACE) if known else ""
+    if changed:
+        sys.exit(f"Die gebaute Oberfläche ist älter als der Quellcode, bitte neu bauen:\n{changed}")
+    version["stand"] = git("rev-parse", "--short=10", "HEAD").strip()
+    if kind == "update":
+        version["mindestens"] = sys.argv[3] if len(sys.argv) == 4 else "0.5.0"
+    number = version["version"]
+
+    # Ohne Endung .py braucht Python den Lader ausdrücklich.
+    loader = importlib.machinery.SourceFileLoader("quellstand", str(ROOT / "scripts/quellstand"))
+    source = importlib.util.module_from_spec(importlib.util.spec_from_loader("quellstand", loader))
+    loader.exec_module(source)
+    names = []
+    with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(target, "x", zipfile.ZIP_DEFLATED) as out:
+        def add(name, content):
+            names.append(name)
+            if isinstance(content, Path):
+                out.write(content, name)
+            else:
+                out.writestr(name, content)
+
+        archive = Path(temp) / f"Typenook-{number}-Quellcode.tar.xz"
+        source.write(archive, "HEAD", archive.name.removesuffix(".tar.xz"))
+        base = f"programm/app-{number}/" if runtime else ""
+        for name, content in app(version):
+            add(base + name, content)
+        add(f"{base}lizenzen/{archive.name}", archive)
+        if runtime:
+            pack = ROOT / "local/paket"
+            add("Typenook starten.cmd", crlf(pack / "Typenook starten.cmd"))
+            add("LIESMICH.txt", windows_text(pack / "LIESMICH.txt"))
+            for name in ("TESTEN.cmd", "KOMPILIEREN.cmd", "KOMMENTARE.cmd"):
+                add(f"programm/{name}", crlf(pack / name))
+            add("programm/starter.mjs", pack / "starter.mjs")
+            add("programm/aktuell.txt", f"app-{number}\n")
+            for part in ("node", "tex", "lizenzen"):
+                for file in sorted((runtime / part).rglob("*")):
+                    if file.is_file() and file.name != ".DS_Store":
+                        add(f"programm/{file.relative_to(runtime).as_posix()}", file)
+    top = {name.split("/")[0] for name in names}
+    if runtime and top != {"Typenook starten.cmd", "LIESMICH.txt", "programm"}:
+        target.unlink()
+        sys.exit(f"Oben im Paket liegt etwas anderes als vorgesehen: {sorted(top)}")
+    longest = max(names, key=len)
+    # Im Update kommt später noch der Ordner davor.
+    length = len(longest) + (0 if runtime else len(f"programm/app-{number}/"))
+    if length > MAX_PATH:
+        target.unlink()
+        sys.exit(f"Pfad mit {length} Zeichen, erlaubt sind {MAX_PATH}: {longest}")
+    print(f"{target}: {target.stat().st_size / 1e6:.0f} MB, {len(names)} Dateien, längster Pfad {length} Zeichen, Stand {version['stand']}")
+
+
+if __name__ == "__main__":
+    main()

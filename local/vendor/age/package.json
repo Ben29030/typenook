@@ -1,0 +1,9 @@
+{
+  "name": "age-encryption",
+  "version": "0.4.0",
+  "description": "Unveränderte Datei age-0.4.0.js der Veröffentlichung v0.4.0, hier age.js; index.js ist die eigene Ladehilfe",
+  "homepage": "https://github.com/FiloSottile/typage",
+  "license": "BSD-3-Clause",
+  "type": "module",
+  "exports": "./index.js"
+}

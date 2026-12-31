@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Packt den Quellcode der mitgelieferten Programme (TeX, Perl, Biber) für die Weitergabe neben dem Windows-Paket.
+
+Aufruf: scripts/pack-quellen ZIEL.tar QUELLEN
+QUELLEN ist ein Ordner mit allen Archiven aus scripts/programmquellen.txt. Lädt nichts und bricht ab, wenn eines fehlt
+oder verändert ist. Die Quellen von Typenook selbst liegen im Paket, siehe scripts/quellstand.
+"""
+import hashlib
+import io
+import sys
+import tarfile
+from pathlib import Path
+
+LIST = Path(__file__).resolve().parent / "programmquellen.txt"
+README = """Quellcode der Programme im Windows-Paket von Typenook
+
+Dieses Archiv gehört neben das Paket. Zum Benutzen von Typenook wird es nicht gebraucht. Es enthält unverändert die
+Quellen von TeX Live, Perl und Biber samt den Bibliotheken in biber.exe. Prüfsumme und Herkunft jeder Datei stehen in
+programmquellen.txt. Welche Programme und Lizenzen dazugehören, steht im Paket unter programm/lizenzen/programme.txt.
+Der Quellcode von Typenook liegt im Paket, zu finden unter „Über Typenook“.
+"""
+
+
+def sources():
+    rows = [line.split("  ") for line in LIST.read_text(encoding="utf-8").splitlines() if line and not line.startswith("#")]
+    return {name: digest for digest, name, _ in rows}
+
+
+def verified(folder):
+    """Liefert { Name: Pfad } und bricht ab, wenn etwas fehlt oder nicht zur Liste passt."""
+    files, wrong = {}, []
+    for name, digest in sources().items():
+        file = folder / name
+        if file.is_file():
+            with file.open("rb") as handle:
+                actual = hashlib.file_digest(handle, "sha256").hexdigest()
+        if not file.is_file() or actual != digest:
+            wrong.append(name)
+        files[name] = file
+    if wrong:
+        sys.exit(f"Fehlt oder passt nicht zur Prüfsumme: {', '.join(wrong)}")
+    return files
+
+
+def main():
+    if len(sys.argv) != 3:
+        sys.exit(__doc__)
+    target, files = Path(sys.argv[1]), verified(Path(sys.argv[2]))
+    base = target.name.removesuffix(".tar")
+    # Die Archive sind schon gepackt, deshalb hier ohne Kompression.
+    with tarfile.open(target, "x:") as out:
+        def add(name, size, handle):
+            info = tarfile.TarInfo(f"{base}/{name}")
+            info.size, info.mode = size, 0o644
+            out.addfile(info, handle)
+
+        text = README.encode()
+        add("LIESMICH.txt", len(text), io.BytesIO(text))
+        for name, file in {LIST.name: LIST, **files}.items():
+            with file.open("rb") as handle:
+                add(name, file.stat().st_size, handle)
+    print(f"{target}: {target.stat().st_size / 1e6:.0f} MB, {len(files)} Archive")
+
+
+if __name__ == "__main__":
+    main()

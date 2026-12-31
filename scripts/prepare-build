@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Bereitet den Arbeitsbaum für den Docker-Build vor: Sprachdateien und .dockerignore.
+# Verändert versionierte Sprachdateien, daher nur in der CI oder einem Wegwerf-Klon ausführen.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+if [ "${1:-}" != "--ci" ] && [ -z "${CI:-}" ]; then
+  echo "scripts/prepare-build verändert versionierte Dateien. Lokal bitte mit --ci bestätigen." >&2
+  exit 2
+fi
+
+cp server-ce/.dockerignore .dockerignore
+
+BRAND_NAME="${BRAND_NAME:-Ultraleaf}" python3 -I - <<'PY'
+import glob
+import json
+import os
+import re
+
+brand = os.environ["BRAND_NAME"]
+base = "services/web/locales"
+patches = sorted(
+    glob.glob(f"{base}/locales_patches/v*/"),
+    key=lambda p: [int(n) for n in re.findall(r"\d+", p.split("/")[-2])],
+)
+for path in glob.glob(f"{base}/*.json"):
+    name = os.path.basename(path)
+    data = json.load(open(path, encoding="utf-8"))
+    if patches and os.path.exists(patches[-1] + name):
+        data = json.load(open(patches[-1] + name, encoding="utf-8"))
+    added = f"{base}/locales_patches/added/{name}"
+    if os.path.exists(added):
+        data.update(json.load(open(added, encoding="utf-8")))
+    # Der Markenname wird nur in sichtbaren Texten ersetzt, nicht in Schlüsseln oder Adressen.
+    data = {key: re.sub(r"\bOverleaf\b", brand, value) if isinstance(value, str) else value for key, value in data.items()}
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(data, handle, ensure_ascii=False, indent=2)
+        handle.write("\n")
+for path in glob.glob("services/web/app/templates/project_files/**/*", recursive=True):
+    if os.path.isfile(path) and path.endswith((".tex", ".bib")):
+        text = open(path, encoding="utf-8").read()
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(re.sub(r"\bOverleaf\b", brand, text))
+# Sichtbare Texte in Servervorlagen und E-Mails; die Herkunftsangabe in der Fußzeile bleibt.
+views = glob.glob("services/web/app/views/**/*.pug", recursive=True)
+for path in views + ["services/web/app/src/Features/Email/EmailBuilder.mjs"]:
+    text = open(path, encoding="utf-8").read()
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(re.sub(r"\bOverleaf\b(?! Community Edition)", brand, text))
+print("Sprachdateien, Projektvorlagen, Views und E-Mails vorbereitet")
+PY

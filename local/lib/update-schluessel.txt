@@ -1,0 +1,2 @@
+# Öffentlicher Schlüssel für Updates. Erzeugt mit scripts/update-schluessel.mjs, der geheime Teil liegt nur beim Nutzer.
+dCrD1qw1HPex_31IswDioSqw80JVx8CE7TvHoTJvgSU

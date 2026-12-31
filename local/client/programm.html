@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Über Typenook – Typenook</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/lokal/design.css">
+<link rel="stylesheet" href="/lokal/seite.css">
+<script src="/lokal/seite.js" defer></script>
+<script src="/lokal/programm.js" defer></script>
+</head>
+<body>
+<main>
+  <a class="zurueck" href="/project"><img src="/lokal/marke/symbol.svg" alt="">Zurück zu den Projekten</a>
+  <h1>Über Typenook</h1>
+  <p id="meldung" role="alert" hidden></p>
+  <p>Version <span id="version"></span></p>
+
+  <form id="fenster" hidden>
+    <h2>Fenster</h2>
+    <label for="wahl">Typenook öffnen in</label>
+    <select id="wahl"></select>
+    <p>Ein eigenes Fenster hat keine Adresszeile und keine Tabs. Die Auswahl gilt ab dem nächsten Start. Lesezeichen und Fensteraufteilung merkt sich jeder Browser für sich.</p>
+  </form>
+
+  <section id="updates">
+    <h2>Updates</h2>
+    <p id="stand"></p>
+    <form id="einspielen" class="schlicht" hidden>
+      <label for="datei">Update-Datei</label>
+      <input id="datei" type="file" accept=".zip,application/zip" required>
+      <p><button type="submit">Update einspielen</button></p>
+    </form>
+    <p>
+      <button type="button" id="neustart" class="haupt" hidden>Jetzt neu starten</button>
+      <button type="button" id="zurueck" hidden></button>
+    </p>
+    <p>Typenook sucht nicht selbst nach Updates und verbindet sich nicht mit dem Internet. Projekte, Einstellungen und Backups bleiben bei einem Update erhalten.</p>
+  </section>
+
+  <section id="lizenzen">
+    <h2>Quellcode und Lizenzen</h2>
+    <p>Typenook ist freie Software unter der AGPL-3.0. Es baut auf Overleaf Community Edition und den Erweiterungen ayakaleaf-pro und overleaf-cep auf, ist aber nicht mit Overleaf verbunden. Du darfst es nutzen, verändern und weitergeben. Dabei gehört der Quellcode dazu.</p>
+    <ul id="texte"></ul>
+  </section>
+</main>
+</body>
+</html>
