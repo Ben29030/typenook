@@ -16,6 +16,7 @@ import { routes } from './routes.mjs'
 import { correct } from './texte.mjs'
 import { Updates } from './updates.mjs'
 import { Watcher } from './watch.mjs'
+import { Zotero } from './zotero.mjs'
 
 const CLIENT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'client')
 const MAX_JSON = 16 * 1024 * 1024
@@ -55,8 +56,8 @@ export class Server {
   #codes = new Map()
   #clients = new Set()
 
-  constructor(config, projects, pages, compiler, { watching, backups = new Backups(config, projects), languagetool = new LanguageTool(config), updates = new Updates(config), restart } = {}) {
-    Object.assign(this, { config, projects, pages, compiler, backups, languagetool, updates, restart })
+  constructor(config, projects, pages, compiler, { watching, backups = new Backups(config, projects), languagetool = new LanguageTool(config), updates = new Updates(config), zotero = new Zotero(config), restart } = {}) {
+    Object.assign(this, { config, projects, pages, compiler, backups, languagetool, updates, zotero, restart })
     this.watcher = new Watcher(config.projects, watching)
     projects.on('broadcast', (projectId, event, args) => this.#broadcast(projectId, event, args))
   }

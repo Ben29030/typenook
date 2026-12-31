@@ -36,6 +36,8 @@ export function loadConfig(env = process.env) {
     port: Number(env.ULTRALEAF_PORT ?? 47810),
     tex: env.ULTRALEAF_TEX || path.join(REPO, 'tex'),
     // Zusatzpaket, darf fehlen. Im Paket setzt paket/starter.mjs den Ort.
+    // Port von Zotero auf diesem Rechner. Nur für Tests und geänderte Einstellungen.
+    zotero: Number(env.ULTRALEAF_ZOTERO || 23119),
     languagetool: path.resolve(env.ULTRALEAF_LANGUAGETOOL || path.join(REPO, 'languagetool')),
   }
 }

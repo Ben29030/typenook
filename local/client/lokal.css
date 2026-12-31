@@ -247,6 +247,38 @@ body > .lokal-leiste {
   padding: 4px 12px 12px;
   color: var(--l-muted);
 }
+.lokal-aufbau footer {
+  max-height: 45%;
+  overflow: auto;
+  border-top: 1px solid var(--l-control);
+}
+.lokal-aufbau footer div {
+  padding: 8px 12px;
+  overflow-wrap: anywhere;
+}
+.lokal-aufbau footer small {
+  display: block;
+  color: var(--l-muted);
+  font-size: 13px;
+}
+.lokal-aufbau footer .fehler {
+  color: var(--l-danger);
+}
+.lokal-aufbau footer button {
+  margin: 4px 0;
+  padding: 4px 8px;
+  border: 1px solid var(--l-control);
+  border-radius: 6px;
+  background: var(--l-paper);
+  color: inherit;
+  font-size: 13px;
+}
+.lokal-aufbau footer button:hover {
+  background: var(--l-paper-2);
+}
+.lokal-aufbau footer button:disabled {
+  opacity: 0.6;
+}
 .lokal-aufbau :focus-visible,
 .lokal-hinweis :focus-visible,
 .lokal-leiste :focus-visible {

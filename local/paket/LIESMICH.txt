@@ -90,11 +90,17 @@ Umstieg von TeXnicCenter
 - Index, Glossar, Abkürzungen (Paket glossaries) und Symbolverzeichnis (Paket nomencl) entstehen von selbst.
 - Nicht vorhanden: Ausgabe als DVI oder PostScript, eigene Ausgabeprofile, externe Programme, freie Tastenkürzel.
 
-Mit Zotero arbeiten
-- In Zotero die Erweiterung "Better BibTeX" einrichten. Rechtsklick auf die Sammlung, "Sammlung exportieren", Format
-  "Better BibLaTeX", "Keep updated" ankreuzen und als .bib-Datei im Projektordner speichern.
-- Im Dokument mit \addbibresource{literatur.bib} einbinden. Neue Quellen aus Zotero schlägt der Editor bei \cite{ vor.
-- Die exportierte Datei nicht von Hand ändern, Zotero überschreibt sie. Eine Anmeldung bei Zotero gibt es nicht.
+Mit Zotero arbeiten (ab Zotero 7)
+- Einmal in Zotero unter "Einstellungen", "Erweitert" einschalten, dass andere Programme auf diesem Rechner mit Zotero
+  kommunizieren dürfen. Zotero muss beim Abrufen laufen. Es geht nichts ins Internet.
+- Im Editor über dem Dateibaum "Neue Datei", "Von Zotero". Dort die ganze Bibliothek, eine Sammlung oder eine Gruppe
+  wählen. Untersammlungen stehen einzeln in der Liste.
+- Im Dokument mit \usepackage{biblatex} und \addbibresource{zotero.bib} einbinden. Der Editor schlägt die Quellen bei
+  \cite{ vor.
+- Neue Quellen holt "Neu abrufen" unten links unter "Dokument". Eigene Änderungen an der Datei ersetzt Typenook nur
+  nach Rückfrage. Besser ist es, Quellen in Zotero zu ändern.
+- Wer die Kürzel der Erweiterung "Better BibTeX" braucht, exportiert die Sammlung stattdessen aus Zotero als
+  "Better BibLaTeX" mit "Keep updated" in den Projektordner. Typenook bemerkt neue Fassungen von selbst.
 
 Mit Claude Code oder Antigravity arbeiten
 - Den Projektordner unter "Ultraleaf\Projekte" im KI-Werkzeug öffnen. Seine Änderungen erscheinen im offenen Editor.

@@ -134,14 +134,14 @@ export const routes = [
   inProject('POST', '/clone', async ({ projects, project, body }) => {
     const { projectName, tags = [] } = await body()
     const { files, notes } = await project.run(async () => ({ files: (await project.scan()).files, notes: await project.exportNotes() }))
-    const { compiler, spellCheckLanguage, rootDocId, trackChanges, entities, parked } = structuredClone(project.state)
+    const { compiler, spellCheckLanguage, rootDocId, trackChanges, entities, parked, zotero } = structuredClone(project.state)
     const copy = await projects.create(
       checkName(projectName?.trim()),
       async dir => {
         for (const file of files) await fs.cp(path.join(project.dir, file.path), path.join(dir, file.path))
       },
       // Kennungen gelten nur innerhalb eines Projekts. Mit denselben passen Kommentare und Hauptdatei auch in der Kopie.
-      { compiler, spellCheckLanguage, rootDocId, trackChanges, entities, parked },
+      { compiler, spellCheckLanguage, rootDocId, trackChanges, entities, parked, zotero },
       notes
     )
     for (const { id } of tags) tagById(projects, id).project_ids.push(copy.id)
@@ -289,6 +289,25 @@ export const routes = [
   inProject('GET', '/file/:id', ({ server, res, project, params }) => server.file(res, path.basename(project.pathOf(params[0])), project.absolute(params[0]))),
   inProject('GET', '/doc/:id/download', ({ server, res, project, params }) =>
     server.file(res, path.basename(project.pathOf(params[0])), project.absolute(params[0]), { download: true })),
+
+  // --- Quellen aus Zotero ---
+  // Der Dialog „Neue Datei“, „Von Zotero“ nennt Sammlungen und Gruppen beide „Gruppe“.
+  route('GET', '/zotero/groups', async ({ zotero }) => ({ groups: await zotero.list() })),
+  inProject('POST', '/linked_file', async ({ project, zotero, body }) => {
+    const { parent_folder_id: parent, name, provider, data } = await body()
+    if (provider !== 'zotero') throw new UserError('Nicht verfügbar')
+    if (!/\.bib$/i.test(name)) throw new UserError('Der Name muss auf „.bib“ enden.')
+    const found = await zotero.bib(data?.group_id || undefined)
+    return { new_file_id: await project.run(() => project.addZotero(parent, name, found)) }
+  }),
+  inProject('POST', '/lokal/zotero/:id', async ({ project, zotero, params, body }) => {
+    const { ersetzen } = await body()
+    const link = project.state.zotero?.[params[0]]
+    if (!link) throw new UserError('Diese Datei stammt nicht aus Zotero.')
+    const found = await zotero.bib(link.quelle)
+    await project.history.capture()
+    return project.run(() => project.refreshZotero(params[0], found, !!ersetzen))
+  }),
 
   // --- Kommentare und nachverfolgte Änderungen ---
   inProject('GET', '/threads', async ({ project }) => {
@@ -540,7 +559,7 @@ export const routes = [
     await projects.saveShared()
   }),
   route('GET', '/user/features', ({ pages }) => pages.features()),
-  route('GET', '/system/features', () => ({ ai: false, githubSync: false, gitlabSync: false, giteaSync: false, dropbox: false, zotero: false, mendeley: false })),
+  route('GET', '/system/features', () => ({ ai: false, githubSync: false, gitlabSync: false, giteaSync: false, dropbox: false, zotero: true, mendeley: false })),
   route('GET', '/system/messages', () => []),
   route('GET', '/notifications', () => []),
   route('GET', '/user/emails', () => []),

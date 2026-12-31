@@ -11,6 +11,8 @@ const TEXTS = {
   trash: 'Papierkorb',
   trash_projects: 'In den Papierkorb verschieben',
   trashed_projects: 'Papierkorb',
+  zotero_groups_loading_error: 'Zotero antwortet nicht. Bitte Zotero auf diesem Rechner starten und den Dialog neu öffnen.',
+  zotero_groups_relink: 'Zotero erlaubt den Zugriff noch nicht. Bitte in Zotero unter „Einstellungen“, „Erweitert“ einschalten, dass andere Programme auf diesem Rechner mit Zotero kommunizieren dürfen. Danach den Dialog neu öffnen.',
 }
 
 export const correct = source => Object.entries(TEXTS).reduce((text, [key, value]) => text.replace(new RegExp(`(?<=[{,]"${key}":")[^"\\\\]*(?=")`), value), source.replaceAll('Ultraleaf', 'Typenook'))

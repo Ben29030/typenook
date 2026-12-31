@@ -14,6 +14,8 @@ import { structure } from './struktur.mjs'
 import { Templates } from './templates.mjs'
 import { treeEvents } from './tree.mjs'
 
+const sha256 = content => createHash('sha256').update(content).digest('hex')
+
 const TEXT_EXT = new Set('tex latex sty cls bst bib bibtex txt tikz mtx rtex md asy lbx bbx cbx m lco dtx ins ist def clo ldf rmd qmd lua py gv mf yml yaml lhs lean lean4 hs mk xmpdata cfg rnw ltx inc'.split(' '))
 const TEXT_NAMES = new Set(['latexmkrc', '.latexmkrc', 'makefile', 'gnumakefile'])
 const ROOT_EXT = /\.(tex|Rtex|ltx|Rnw)$/
@@ -97,10 +99,10 @@ export class Projects extends EventEmitter {
   async adopt({ name, folder, history, log, labels, settings, notes }) {
     const files = (await fs.readdir(folder, { recursive: true, withFileTypes: true })).filter(e => e.isFile()).map(e => path.join(e.parentPath, e.name))
     await rebuild(history, { log, labels, files })
-    const { entities, parked, trackChanges, compiler, spellCheckLanguage, rootDocId, mainBibliographyDocId, referenceFormat, archived } = settings
+    const { entities, parked, trackChanges, compiler, spellCheckLanguage, rootDocId, mainBibliographyDocId, referenceFormat, archived, zotero } = settings
     const id = newId()
     const free = await this.freeName(name)
-    const project = new Project(this, id, { entities, parked, trackChanges, compiler, spellCheckLanguage, rootDocId, mainBibliographyDocId, referenceFormat, archived, folder: free })
+    const project = new Project(this, id, { entities, parked, trackChanges, compiler, spellCheckLanguage, rootDocId, mainBibliographyDocId, referenceFormat, archived, zotero, folder: free })
     try {
       await project.save()
       await move(history, path.join(project.stateDir, 'verlauf'))
@@ -549,6 +551,37 @@ export class Project {
     return isDoc ? { id, type: 'doc' } : { id, type: 'file', hash }
   }
 
+  // --- Quellen aus Zotero, siehe zotero.mjs -----------------------------------
+  // `zotero` im Projektstand: Kennung der .bib → Herkunft, Zeitpunkt und Prüfsumme des abgeholten Inhalts.
+
+  async addZotero(parentId, name, found) {
+    const { _id } = await this.addDoc(parentId, name, found.content)
+    await this.#linkZotero(_id, found)
+    return _id
+  }
+
+  /** Ersetzt die .bib durch den Stand aus Zotero. Eigene Änderungen darin gehen nur mit `replace` verloren. */
+  async refreshZotero(id, found, replace) {
+    const rel = this.pathOf(id)
+    const before = await fs.readFile(path.join(this.dir, rel))
+    if (before.equals(Buffer.from(found.content))) {
+      await this.#linkZotero(id, found)
+      return { anzahl: found.count, neu: false }
+    }
+    if (!replace && sha256(before) !== this.state.zotero?.[id]?.summe) return { geaendert: true }
+    const parent = path.posix.dirname(rel)
+    const { id: now } = await this.upload(parent === '.' ? '' : this.state.entities[parent], '', path.posix.basename(rel), Buffer.from(found.content))
+    await this.#linkZotero(now, found)
+    return { anzahl: found.count, neu: true }
+  }
+
+  async #linkZotero(id, { source, name, content }) {
+    const known = new Set(Object.values(this.state.entities))
+    const kept = Object.entries(this.state.zotero ?? {}).filter(([old]) => known.has(old))
+    this.state.zotero = { ...Object.fromEntries(kept), [id]: { quelle: source, name, stand: new Date().toISOString(), summe: sha256(content) } }
+    await this.save()
+  }
+
   async rename(id, name) {
     const from = this.pathOf(id)
     if (!from) throw new UserError('Der Hauptordner lässt sich hier nicht umbenennen.')
@@ -790,6 +823,7 @@ export class Project {
       hauptdatei: main?.path ?? null,
       eintraege: main ? structure(texts, main.path).map(item => ({ ...item, id: ids.get(item.path) })) : [],
       alteKodierung: legacy.map(f => f.path),
+      zotero: files.flatMap(f => (this.state.zotero?.[f._id] ? [{ id: f._id, path: f.path, name: this.state.zotero[f._id].name, stand: this.state.zotero[f._id].stand }] : [])),
     }
   }
 

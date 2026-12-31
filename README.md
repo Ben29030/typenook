@@ -32,21 +32,22 @@ Warnt Windows beim Start, fahre nur fort, wenn die Prüfsumme stimmt. Verbietet 
 
 ## Mit Zotero benutzen
 
-Typenook liest gewöhnliche `.bib`-Dateien und bemerkt Änderungen von selbst. Zusammen mit der Erweiterung [Better BibTeX](https://retorque.re/zotero-better-bibtex/) bleibt das Literaturverzeichnis so aktuell:
+Typenook holt Quellen direkt aus dem Zotero auf demselben Rechner, ohne Internet und ohne Anmeldung. Nötig ist Zotero ab Version 7.
 
-1. Better BibTeX in Zotero einrichten.
-2. Rechtsklick auf die Sammlung, „Sammlung exportieren“. Als Format „Better BibLaTeX“ wählen und „Keep updated“ ankreuzen.
-3. Im Projektordner speichern, zum Beispiel als `Ultraleaf\Projekte\Meine Arbeit\literatur.bib`.
-4. Im Dokument einbinden:
+1. In Zotero einmal unter „Einstellungen“, „Erweitert“ einschalten, dass andere Programme auf diesem Rechner mit Zotero kommunizieren dürfen. Zotero muss beim Abrufen laufen.
+2. Im Editor „Neue Datei“, „Von Zotero“ wählen, dann die ganze Bibliothek, eine Sammlung oder eine Gruppe.
+3. Im Dokument einbinden:
 
    ```latex
    \usepackage{biblatex}
-   \addbibresource{literatur.bib}
+   \addbibresource{zotero.bib}
    % … Text mit \cite{schluessel}
    \printbibliography
    ```
 
-Neue Quellen aus Zotero schlägt der Editor danach bei `\cite{` vor. Ändere die exportierte Datei nicht von Hand, Zotero überschreibt sie. Die Zotero-Anmeldung aus `ayakaleaf-pro` ist in Typenook ausgeschaltet, weil sie eine Internetverbindung und einen bei Zotero registrierten Zugang braucht.
+Der Editor schlägt die Quellen bei `\cite{` vor. Neue Quellen holt „Neu abrufen“ unten links unter „Dokument“. Hast du die Datei von Hand geändert, fragt Typenook vor dem Ersetzen nach.
+
+Brauchst du die Kürzel der Erweiterung [Better BibTeX](https://retorque.re/zotero-better-bibtex/), exportiere die Sammlung stattdessen aus Zotero als „Better BibLaTeX“ mit „Keep updated“ in den Projektordner. Typenook bemerkt neue Fassungen von selbst.
 
 ## Mit KI-Werkzeugen arbeiten
 

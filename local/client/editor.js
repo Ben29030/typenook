@@ -76,18 +76,19 @@
     lesezeichen: { label: 'Lesezeichen', empty: 'Strg+F2 setzt ein Lesezeichen in der aktuellen Zeile. F2 springt zum nächsten, Umschalt+F2 zum vorigen.' },
   }
   const NAMES = { abschnitt: 'Abschnitt', abbildung: 'Abbildung', tabelle: 'Tabelle', offen: 'Offener Punkt' }
-  let structure = { hauptdatei: null, eintraege: [], alteKodierung: [] }
+  let structure = { hauptdatei: null, eintraege: [], alteKodierung: [], zotero: [] }
   let cursorLine = 1
   let shown = 'abschnitt'
 
   const list = make('ul')
+  const sources = make('footer', { hidden: true })
   const empty = make('p')
   const choice = make('select', { ariaLabel: 'Anzeigen' }, ...Object.entries(VIEWS).map(([value, { label }]) => make('option', { value, textContent: label })))
   choice.onchange = () => {
     shown = choice.value
     render()
   }
-  const panel = make('section', { className: 'lokal-aufbau', ariaLabel: 'Aufbau des Dokuments' }, make('header', {}, make('h4', { textContent: 'Dokument' }), choice), empty, list)
+  const panel = make('section', { className: 'lokal-aufbau', ariaLabel: 'Aufbau des Dokuments' }, make('header', {}, make('h4', { textContent: 'Dokument' }), choice), empty, list, sources)
 
   function render() {
     const items =
@@ -147,10 +148,46 @@
     if (!answer?.ok) return
     structure = await answer.json()
     render()
+    renderSources()
     offerConversion()
   }
   window.addEventListener('doc:changed', refreshSoon)
   window.addEventListener('doc:after-opened', refreshSoon)
+  window.addEventListener('reference:added', refreshSoon) // nach „Neue Datei“, „Von Zotero“
+
+  // --- Quellen aus Zotero ---
+  const messages = new Map() // Kennung → { text, fehler, ersetzen, wartet }
+  const time = new Intl.DateTimeFormat('de', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+
+  function renderSources() {
+    sources.hidden = !structure.zotero.length
+    sources.replaceChildren(
+      ...structure.zotero.map(item => {
+        const message = messages.get(item.id) ?? {}
+        const button = make('button', { type: 'button', disabled: !!message.wartet, textContent: message.wartet ? 'Lädt…' : message.ersetzen ? 'Trotzdem ersetzen' : 'Neu abrufen' })
+        button.setAttribute('aria-label', `${item.path}: ${button.textContent}`)
+        button.onclick = () => fetchSources(item, !!message.ersetzen)
+        const text = make('small', { role: 'status', textContent: message.text ?? `Stand ${time.format(new Date(item.stand))}` })
+        text.classList.toggle('fehler', !!message.fehler)
+        return make('div', {}, item.path, make('small', { textContent: `Zotero: ${item.name}` }), button, text)
+      })
+    )
+  }
+
+  async function fetchSources({ id }, ersetzen) {
+    const show = message => {
+      messages.set(id, message)
+      renderSources()
+    }
+    show({ wartet: true, text: 'Zotero wird gelesen' })
+    const answer = await fetch(`${url}/zotero/${id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ersetzen }) }).catch(() => null)
+    const result = await answer?.json().catch(() => null)
+    if (!answer?.ok || !result) return show({ fehler: true, text: result?.message ?? 'Keine Verbindung zu Typenook. Läuft das Startfenster noch?' })
+    if (result.geaendert) return show({ ersetzen: true, fehler: true, text: 'Die Datei wurde seitdem geändert. Die jetzige Fassung bleibt im Verlauf.' })
+    const count = `${result.anzahl} ${result.anzahl === 1 ? 'Quelle' : 'Quellen'}`
+    show({ text: result.neu ? `Aktualisiert, ${count}` : `Schon aktuell, ${count}` })
+    refreshSoon()
+  }
 
   // --- Dateien in alter Windows-Kodierung ---
   let asked = ''

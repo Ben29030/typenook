@@ -11,7 +11,7 @@ import { Backups, expired, oneDriveKind } from '../lib/backup.mjs'
 import { newKey, publicPart } from '../lib/crypt.mjs'
 import { Projects } from '../lib/projects.mjs'
 import { readZip, writeZip } from '../lib/zip.mjs'
-import { openProjects, sandbox, startServer } from './helfer.mjs'
+import { idOf, openProjects, sandbox, startServer } from './helfer.mjs'
 
 const FILES = {
   'main.tex': '\\documentclass{article}\r\nÜmläute',
@@ -71,6 +71,7 @@ for (const plain of [false, true]) {
     await one.project.history.addLabel('Abgabe', 1)
     await fs.writeFile(path.join(one.project.dir, 'main.tex'), 'Zweite Fassung')
     one.project.state.compiler = 'lualatex'
+    one.project.state.zotero = { [await idOf(one.project, 'main.tex')]: { quelle: 'users/0' } }
     await one.backups.run()
     assert.equal(one.backups.status().error, undefined)
     assert.ok(one.backups.status().lastOk)
@@ -88,6 +89,7 @@ for (const plain of [false, true]) {
     const project = await two.projects.get(id)
     assert.deepEqual(await tree(project.dir), await tree(one.project.dir))
     assert.equal(project.state.compiler, 'lualatex')
+    assert.deepEqual(project.state.zotero, one.project.state.zotero)
     const { updates } = await project.history.updates(undefined, 10)
     assert.deepEqual(updates.map(u => u.toV), [2, 1])
     assert.equal(updates[1].labels[0].comment, 'Abgabe')

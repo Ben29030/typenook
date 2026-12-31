@@ -166,7 +166,7 @@ ${js.map(file => `<script src="${file}" defer></script>`).join('\n')}
     return this.#render(detached ? 'ide-detached' : 'pages/ide', `${project.name} – Typenook`, detached ? '<div id="pdf-preview-detached-root"></div>' : '<main id="ide-root"></main>', {
       project_id: project.id,
       projectName: project.name,
-      user: { ...USER, signUpDate: '2026-01-01T00:00:00Z', features: FEATURES, featureSwitches: {}, featureUsage: {}, refProviders: {}, writefull: { autoCreatedAccount: false }, alphaProgram: false, betaProgram: false, labsProgram: false, inactiveTutorials: this.projects.shared.tutorials, isAdmin: false },
+      user: { ...USER, signUpDate: '2026-01-01T00:00:00Z', features: FEATURES, featureSwitches: {}, featureUsage: {}, refProviders: { zotero: true }, writefull: { autoCreatedAccount: false }, alphaProgram: false, betaProgram: false, labsProgram: false, inactiveTutorials: this.projects.shared.tutorials, isAdmin: false },
       learnedWords: this.projects.shared.learned,
       anonymous: false,
       isTokenMember: false,

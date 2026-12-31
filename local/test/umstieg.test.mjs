@@ -47,7 +47,7 @@ test('Projekt aus TeXnicCenter: alte Kodierung umstellen, Hauptdatei übernehmen
   })
   const { call } = await startServer(t, config, projects)
   const read = async () => (await call('GET', `/project/${project.id}/lokal/struktur`)).json()
-  assert.deepEqual(await read(), { hauptdatei: 'main.tex', eintraege: [], alteKodierung: ['Text/Diplom.tex'] })
+  assert.deepEqual(await read(), { hauptdatei: 'main.tex', eintraege: [], alteKodierung: ['Text/Diplom.tex'], zotero: [] })
 
   assert.deepEqual(await (await call('POST', `/project/${project.id}/lokal/umwandeln`, {})).json(), { dateien: ['Text/Diplom.tex'] })
   const file = path.join(project.dir, 'Text/Diplom.tex')
