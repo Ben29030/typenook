@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
-"""Packt Typenook für Windows. Vorher scripts/build-local ausführen und die Version in local/version.json erhöhen.
+"""Packt Typenook für Windows und den Mac. Vorher scripts/build-local ausführen und die Version in local/version.json erhöhen.
 
 Aufruf: scripts/pack-local voll ZIEL.zip PROGRAMME
+        scripts/pack-local mac ZIEL.dmg PROGRAMME
         scripts/pack-local update ZIEL.zip [MINDESTENS]
-PROGRAMME ist der Ordner aus scripts/build-local-tex mit tex/, node/ und lizenzen/ für Windows.
-„update“ enthält nur die App. Es gilt erst mit Unterschrift, siehe scripts/update-signieren.mjs. MINDESTENS ist die
+PROGRAMME ist der Ordner aus scripts/build-local-tex mit tex/, node/ und lizenzen/, für „voll“ die Fassung für Windows,
+für „mac“ die aus --mac. „mac“ braucht einen Mac mit den Entwicklerwerkzeugen von Apple.
+„update“ enthält nur die App und gilt für beide. Es gilt erst mit Unterschrift, siehe scripts/update-signieren.mjs. MINDESTENS ist die
 älteste Version, deren volles Paket die nötigen TeX- und Node-Fassungen mitbringt, ohne Angabe 0.5.0.
-Beide enthalten den Quellcode des Commits. Deshalb müssen alle Änderungen committet sein.
+Alle enthalten den Quellcode des Commits. Deshalb müssen alle Änderungen committet sein.
 """
 import importlib.machinery
 import importlib.util
 import json
+import plistlib
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -20,6 +25,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "local/build"
 MAX_PATH = 170
+# Biber für Apple-Prozessoren verlangt macOS 14.2, siehe otool -l.
+MAC_OS = "14.2"
+NEEDED = {
+    "voll": ("node/node.exe", "tex/bin/windows/latexmk.exe", "lizenzen/programme.txt"),
+    "mac": ("node/bin/node", "tex/bin/universal-darwin/biber", "lizenzen/programme.txt"),
+}
 # Dateien außerhalb von local/, die der Dienst mitbenutzt. local/test/paket.test.mjs prüft die Liste.
 SHARED = [
     "LICENSE",
@@ -57,8 +68,19 @@ def git(*args):
     return subprocess.run(["git", "-C", ROOT, *args], check=True, capture_output=True, text=True).stdout
 
 
-def windows_text(file):
-    return "\ufeff" + file.read_text(encoding="utf-8").replace("\n", "\r\n")
+def manual(system):
+    """LIESMICH.txt für ein System. Die Zeilen [Windows], [Mac] und [Alle] schalten um, für wen das Folgende gilt."""
+    lines, on = [], True
+    for line in (ROOT / "local/paket/LIESMICH.txt").read_text(encoding="utf-8").splitlines():
+        if line in ("[Windows]", "[Mac]", "[Alle]"):
+            on = line in (f"[{system}]", "[Alle]")
+        elif on:
+            lines.append(re.sub(r"(Ultraleaf|\.gemini)[\\\w.]+", lambda m: m[0].replace("\\", "/"), line) if system == "Mac" else line)
+    return "\ufeff" + "\n".join(lines) + "\n"
+
+
+def windows_text(text):
+    return text.replace("\n", "\r\n")
 
 
 def crlf(file):
@@ -86,13 +108,65 @@ def app(version):
     yield "lizenzen/oberflaeche.txt", COMPONENTS + (BUILD / "lizenzen.txt").read_text(encoding="utf-8")
 
 
+def run(*args):
+    subprocess.run([str(arg) for arg in args], check=True, stdout=subprocess.DEVNULL)
+
+
+def mac_app(folder, runtime, version, files):
+    """Baut Typenook.app in folder. Signiert ohne Zertifikat, die Programme darin behalten die Signatur ihrer Autoren."""
+    contents, pack = folder / "Typenook.app/Contents", ROOT / "local/paket"
+    programm = contents / "Resources/programm"
+    programm.mkdir(parents=True)
+    for part in ("node", "tex", "lizenzen"):
+        # -c teilt sich den Platz mit der Vorlage, -R erhält Verknüpfungen und Ausführrechte.
+        run("cp", "-cR", runtime / part, programm / part)
+    for name, content in files:
+        target = programm / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if isinstance(content, Path):
+            shutil.copyfile(content, target)
+        else:
+            target.write_text(content, encoding="utf-8")
+    shutil.copyfile(pack / "starter.mjs", programm / "starter.mjs")
+    for file in (pack / "mac").glob("*.command"):
+        shutil.copy(file, programm)
+    (contents / "Resources/LIESMICH.txt").write_text(manual("Mac"), encoding="utf-8")
+
+    (contents / "MacOS").mkdir()
+    run("clang", "-arch", "arm64", f"-mmacosx-version-min={MAC_OS}", "-fobjc-arc", "-Os", "-framework", "Cocoa", pack / "mac/Typenook.m", "-o", contents / "MacOS/Typenook")
+    with tempfile.TemporaryDirectory() as temp:
+        icons = Path(temp) / "Typenook.iconset"
+        icons.mkdir()
+        for size in (16, 32, 128, 256, 512):
+            for scale in (1, 2):
+                if size * scale <= 512:
+                    run("sips", "-z", size * scale, size * scale, ROOT / "local/client/marke/symbol-512.png", "--out", icons / f"icon_{size}x{size}{'@2x' if scale == 2 else ''}.png")
+        run("iconutil", "-c", "icns", icons, "-o", contents / "Resources/Typenook.icns")
+    info = {
+        "CFBundleIdentifier": "app.typenook.lokal", "CFBundleName": "Typenook", "CFBundleDisplayName": "Typenook",
+        "CFBundleExecutable": "Typenook", "CFBundleIconFile": "Typenook", "CFBundlePackageType": "APPL",
+        "CFBundleShortVersionString": version["version"], "CFBundleVersion": version["version"],
+        "CFBundleDevelopmentRegion": "de", "LSMinimumSystemVersion": MAC_OS, "NSHighResolutionCapable": True,
+        "NSHumanReadableCopyright": "Freie Software unter der AGPL-3.0, nicht mit Overleaf verbunden.",
+    }
+    (contents / "Info.plist").write_bytes(plistlib.dumps(info))
+    run("xattr", "-cr", folder / "Typenook.app")
+    run("codesign", "--sign", "-", "--identifier", info["CFBundleIdentifier"], folder / "Typenook.app")
+    run("codesign", "--verify", "--strict", folder / "Typenook.app")
+    return contents.parent
+
+
 def main():
-    if len(sys.argv) not in (3, 4) or sys.argv[1] not in ("voll", "update"):
+    if len(sys.argv) not in (3, 4) or sys.argv[1] not in ("voll", "mac", "update"):
         sys.exit(__doc__)
     kind, target = sys.argv[1], Path(sys.argv[2])
-    runtime = Path(sys.argv[3]) if kind == "voll" else None
-    if runtime and not all((runtime / f).is_file() for f in ("node/node.exe", "tex/bin/windows/latexmk.exe", "lizenzen/programme.txt")):
-        sys.exit(f"{runtime} enthält node/, tex/ und lizenzen/ für Windows nicht vollständig")
+    if kind != "update" and len(sys.argv) != 4:
+        sys.exit(__doc__)
+    runtime = Path(sys.argv[3]) if kind != "update" else None
+    if runtime and not all((runtime / f).is_file() for f in NEEDED[kind]):
+        sys.exit(f"{runtime} enthält node/, tex/ und lizenzen/ für „{kind}“ nicht vollständig")
+    if target.exists():
+        sys.exit(f"{target} gibt es schon")
     if git("status", "--porcelain"):
         sys.exit("Es gibt nicht committete Änderungen. Der beigelegte Quellcode würde nicht zum Paket passen.")
     version = json.loads((ROOT / "local/version.json").read_text(encoding="utf-8"))
@@ -112,6 +186,19 @@ def main():
     loader = importlib.machinery.SourceFileLoader("quellstand", str(ROOT / "scripts/quellstand"))
     source = importlib.util.module_from_spec(importlib.util.spec_from_loader("quellstand", loader))
     loader.exec_module(source)
+    if kind == "mac":
+        with tempfile.TemporaryDirectory(dir=target.parent) as temp:
+            archive = Path(temp) / f"Typenook-{number}-Quellcode.tar.xz"
+            source.write(archive, "HEAD", archive.name.removesuffix(".tar.xz"))
+            files = [*app(version), (f"lizenzen/{archive.name}", archive)]
+            folder = Path(temp) / "Typenook"
+            folder.mkdir()
+            mac_app(folder, runtime, version, [(f"app-{number}/{name}", content) for name, content in files])
+            (folder / "Programme").symlink_to("/Applications")
+            (folder / "Zuerst lesen.txt").write_text(manual("Mac"), encoding="utf-8")
+            run("hdiutil", "create", "-quiet", "-volname", "Typenook", "-srcfolder", folder, "-fs", "HFS+", "-format", "ULMO", target)
+        print(f"{target}: {target.stat().st_size / 1e6:.0f} MB, ab macOS {MAC_OS} mit Apple-Prozessor, Stand {version['stand']}")
+        return
     names = []
     with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(target, "x", zipfile.ZIP_DEFLATED) as out:
         def add(name, content):
@@ -130,7 +217,7 @@ def main():
         if runtime:
             pack = ROOT / "local/paket"
             add("Typenook starten.cmd", crlf(pack / "Typenook starten.cmd"))
-            add("LIESMICH.txt", windows_text(pack / "LIESMICH.txt"))
+            add("LIESMICH.txt", windows_text(manual("Windows")))
             for name in ("TESTEN.cmd", "KOMPILIEREN.cmd", "KOMMENTARE.cmd"):
                 add(f"programm/{name}", crlf(pack / name))
             add("programm/starter.mjs", pack / "starter.mjs")

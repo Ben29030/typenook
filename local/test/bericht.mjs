@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const local = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 // Im Paket liegt der Bericht neben TESTEN.cmd, ein Update nimmt ihn sonst mit.
-const place = process.env.TYPENOOK_PROGRAMM ?? local
+const place = process.env.TYPENOOK_ABLAGE ?? process.env.TYPENOOK_PROGRAMM ?? local
 const temp = path.join(place, 'arbeit')
 const { version } = JSON.parse(fs.readFileSync(path.join(local, 'version.json'), 'utf8'))
 
@@ -39,9 +39,9 @@ const { stdout, stderr } = spawnSync(process.execPath, ['--test', '--test-report
   cwd: local,
   encoding: 'utf8',
   maxBuffer: 1e8,
-  env: { ...process.env, TYPENOOK_PROGRAMM: '', TEMP: temp, TMP: temp, TMPDIR: temp, ULTRALEAF_TEX: process.env.ULTRALEAF_TEX ?? path.join(local, '..', 'tex') },
+  env: { ...process.env, TYPENOOK_BEFEHLE: process.env.TYPENOOK_PROGRAMM ?? '', TYPENOOK_PROGRAMM: '', TYPENOOK_ABLAGE: '', TEMP: temp, TMP: temp, TMPDIR: temp, ULTRALEAF_TEX: process.env.ULTRALEAF_TEX ?? path.join(local, '..', 'tex') },
 })
-const hide = [[path.resolve(local, '..'), '[ordner]'], [path.resolve(place), '[paket]'], [os.homedir(), '[nutzerordner]'], [os.hostname(), '[rechner]'], [os.userInfo().username, '[nutzer]']]
+const hide = [[path.resolve(local, '..'), '[ordner]'], [path.resolve(place), '[paket]'], ...(process.env.TYPENOOK_PROGRAMM ? [[path.resolve(process.env.TYPENOOK_PROGRAMM), '[paket]']] : []), [os.homedir(), '[nutzerordner]'], [os.hostname(), '[rechner]'], [os.userInfo().username, '[nutzer]']]
 let report = `Typenook ${version}, ${process.platform} ${os.release()}, Node ${process.version}\n${traces(before, registry())}\n\n${stdout}${stderr}`
 for (const [text, name] of hide) {
   // Pfade stehen auch als Zeichenkette mit doppelten Schrägstrichen und als Adresse file:/// darin.

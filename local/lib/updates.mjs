@@ -38,16 +38,25 @@ export class Updates {
   #busy = false
 
   constructor(config, { key = publicKey(), app = APP, probe = starts } = {}) {
-    Object.assign(this, { dir: config.programm, appDir: config.app, key, app, probe })
+    // `packed` ist das Paket, `dir` der Ort für Updates. Unter Windows ist beides derselbe Ordner.
+    Object.assign(this, { packed: config.programm, dir: config.ablage ?? config.programm, appDir: config.app, key, app, probe })
   }
 
   async #installed() {
-    const names = this.dir ? await fs.readdir(this.dir) : []
+    if (!this.dir) return []
+    return [...new Set([...(await this.#versions(this.packed)), ...(await this.#versions(this.dir))])].sort(compare)
+  }
+
+  async #versions(dir) {
+    const names = await fs.readdir(dir).catch(error => {
+      if (error.code === 'ENOENT') return [] // vor dem ersten Update
+      throw error
+    })
     return names.map(name => FOLDER.exec(name)?.[1]).filter(Boolean).sort(compare)
   }
 
   async #active() {
-    return FOLDER.exec((await fs.readFile(path.join(this.dir, 'aktuell.txt'), 'utf8').catch(() => '')).trim())?.[1]
+    return FOLDER.exec((await fs.readFile(path.join(this.dir, 'aktuell.txt'), 'utf8').catch(() => '')).split('\n')[0].trim())?.[1]
   }
 
   async status() {
@@ -67,14 +76,16 @@ export class Updates {
     if (this.#busy) throw new UserError('Es läuft schon ein Update.')
     this.#busy = true
     try {
+      await fs.mkdir(this.dir, { recursive: true })
       return await action()
     } finally {
       this.#busy = false
     }
   }
 
-  #activate(version) {
-    return writeAtomic(path.join(this.dir, 'aktuell.txt'), `app-${version}\n`)
+  async #activate(version) {
+    const beside = this.dir === this.packed ? '' : `paket app-${(await this.#versions(this.packed)).at(-1)}\n`
+    await writeAtomic(path.join(this.dir, 'aktuell.txt'), `app-${version}\n${beside}`)
   }
 
   /** Prüft und entpackt ein Update. Erst der letzte Schritt schaltet um, davor bleibt alles beim Alten. */
@@ -154,7 +165,7 @@ export class Updates {
 
   async #texts() {
     const texts = new Map([['AGPL-3.0.txt', path.join(this.appDir, 'LICENSE')]])
-    for (const dir of [this.appDir, this.dir].filter(Boolean)) {
+    for (const dir of [this.appDir, this.packed].filter(Boolean)) {
       for (const name of await fs.readdir(path.join(dir, 'lizenzen')).catch(() => [])) texts.set(name, path.join(dir, 'lizenzen', name))
     }
     return texts

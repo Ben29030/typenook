@@ -4,6 +4,7 @@ Typenook
 LaTeX schreiben und als PDF ausgeben, auf dem eigenen Rechner. Es wird nichts installiert, und Typenook verbindet sich
 nicht mit dem Internet.
 
+[Windows]
 Starten
 1. Rechtsklick auf das ZIP, "Alle extrahieren". Am besten unter Downloads oder Dokumente, nicht in OneDrive. Das
    dauert einige Minuten. Die Pfade darin sind lang, deshalb keinen tief verschachtelten Ordner nehmen.
@@ -21,6 +22,30 @@ die du dazu bekommen hast. In der PowerShell im Ordner des ZIP:
     Get-FileHash .\Typenook-*-Windows.zip
 Stimmt sie, lässt sich die Markierung vor dem Entpacken entfernen: Rechtsklick auf das ZIP, Eigenschaften, "Zulassen".
 Verbietet deine Firma den Start ganz, umgehe das nicht, sondern frage die IT.
+[Mac]
+Voraussetzung: ein Mac mit Apple-Prozessor (M1 oder neuer) und macOS 14.2 oder neuer.
+
+Starten
+1. Die Datei Typenook-*-Mac.dmg doppelklicken und darin Typenook auf den Ordner "Programme" ziehen. Danach das Fenster
+   schließen und "Typenook" im Finder auswerfen.
+2. Typenook im Ordner "Programme" doppelklicken. Beim ersten Mal hält macOS den Start an, siehe unten.
+3. TeX richtet sich einmalig ein, das kann einige Minuten dauern. Das erste PDF kommt erst danach, spätere brauchen nur
+   Sekunden. Typenook öffnet sich im Browser unter http://typenook.localhost:47810. Kennt der Browser diesen Namen
+   nicht, steht dort 127.0.0.1, das ist genauso richtig.
+Typenook läuft, solange sein Symbol im Dock steht. Ein Klick darauf öffnet es wieder im Browser. Beenden: Rechtsklick
+auf das Symbol, "Beenden". Lesezeichen auf Typenook funktionieren nur, solange es läuft.
+
+Einmal freigeben
+Typenook ist nicht bei Apple angemeldet, das kostet jährlich Geld. macOS meldet deshalb beim ersten Start, dass es die
+Datei nicht prüfen konnte. Gib Typenook nur frei, wenn die Datei direkt von der Person stammt, der du vertraust. Am
+sichersten vergleichst du vorher die Prüfsumme, die du dazu bekommen hast. Im Programm "Terminal":
+    shasum -a 256 ~/Downloads/Typenook-*-Mac.dmg
+1. In der Meldung "Fertig" wählen, nicht "In den Papierkorb legen".
+2. Systemeinstellungen, "Datenschutz & Sicherheit", nach unten zu "Sicherheit". Neben dem Hinweis auf Typenook
+   "Dennoch öffnen" wählen und mit dem Mac-Passwort bestätigen. Der Knopf steht dort etwa eine Stunde lang.
+Das ist nur einmal nötig und nach jedem neuen vollen Paket wieder. Die Freigabe gilt nur für Typenook, alle anderen
+Schutzfunktionen bleiben an. Verbietet deine Firma das, umgehe es nicht, sondern frage die IT.
+[Alle]
 
 Projekte
 - Projekte sind die Ordner unter "Ultraleaf\Projekte" in deinem Nutzerordner. Der Ordner heißt aus Gründen der
@@ -32,15 +57,25 @@ Projekte
 Aktualisieren
 - Kleines Update: "Über Typenook" unten in der Projektliste, Update-Datei auswählen, "Update einspielen", neu starten.
   Die Datei nicht entpacken. Projekte und Einstellungen bleiben. Zurück zur vorigen Version geht an derselben Stelle.
+[Windows]
 - Neues volles Paket: Typenook beenden, in einen neuen Ordner entpacken und dort starten. Läuft alles, den alten
   Ordner löschen. Projekte und Einstellungen liegen woanders und bleiben.
+[Mac]
+- Neues volles Paket: Typenook beenden, das neue Typenook in den Ordner "Programme" ziehen und "Ersetzen" wählen.
+  Projekte und Einstellungen liegen woanders und bleiben.
+[Alle]
 
 Eigenes Fenster
 Unter "Über Typenook" lässt sich ein Fenster ohne Adresszeile einstellen, in Edge oder Chrome.
 
 Entfernen
+[Windows]
 Den Ordner löschen, in den du Typenook entpackt hast. Deine Projekte, Einstellungen und der Verlauf bleiben unter
 "Ultraleaf" im Nutzerordner. Lösche diesen Ordner nur, wenn du sie nicht mehr brauchst.
+[Mac]
+Typenook beenden und aus dem Ordner "Programme" in den Papierkorb legen. Deine Projekte, Einstellungen und der Verlauf
+bleiben unter "Ultraleaf" in deinem Benutzerordner. Lösche diesen Ordner nur, wenn du sie nicht mehr brauchst.
+[Alle]
 
 Backup einrichten
 1. In der Projektliste unten auf "Backup einrichten".
@@ -72,10 +107,18 @@ Eigene Vorlagen
   oder ein neues Projekt aus einer Vorlage anlegen.
 - Jeder Ordner unter "Ultraleaf\Vorlagen" ist eine Vorlage.
 
+[Windows]
 Grammatikprüfung einbauen (Zusatzpaket LanguageTool, nicht nötig)
 1. Rechtsklick auf das ZIP des Zusatzpakets, "Alle extrahieren".
 2. Den Ordner "languagetool" daraus in den Ordner "programm" legen. Es wird nichts installiert.
 3. Typenook neu starten. Das Startfenster meldet "LanguageTool ist vorhanden".
+[Mac]
+Grammatikprüfung einbauen (Zusatzpaket LanguageTool, nicht nötig)
+1. Es braucht Java ab Version 21, das du selbst installierst. Typenook findet es von allein.
+2. Das ZIP des Zusatzpakets öffnen und den Ordner "languagetool" daraus nach "Ultraleaf/System/Programm" legen.
+   Fehlt der Ordner "Programm", neu anlegen.
+3. Typenook neu starten.
+[Alle]
 - Es prüft Deutsch und Englisch, je nach Sprache in den Projekteinstellungen, und sendet nichts ins Internet.
 - Es braucht bis zu 1 GB Arbeitsspeicher und endet 15 Minuten nach der letzten Prüfung von selbst.
 
@@ -110,21 +153,37 @@ Mit Claude Code oder Antigravity arbeiten
   "Ultraleaf\Projekte\CLAUDE.md", für Antigravity in ".gemini\AGENTS.md" im Nutzerordner. Fehlt die Datei, neu anlegen.
 
     LaTeX-Projekte unter Ultraleaf/Projekte nicht mit latexmk übersetzen, sondern im Projektordner mit
+[Windows]
       PowerShell:      & "C:\PFAD\programm\KOMPILIEREN.cmd"
       Git Bash:        "C:/PFAD/programm/KOMPILIEREN.cmd"
+[Mac]
+      /Applications/Typenook.app/Contents/Resources/programm/KOMPILIEREN.command
+[Alle]
     Die Ausgabe nennt Fehler und Warnungen mit Datei und Zeile. Exit-Code 0: ohne Fehler, 1: Fehler im Dokument,
     2: Übersetzen nicht möglich, zum Beispiel weil Typenook nicht läuft. Der Nutzer kann dieselben Dateien
     gleichzeitig bearbeiten, deshalb Dateien direkt vor dem Ändern neu lesen und nur die nötigen Stellen ersetzen.
+[Windows]
     Offene Kommentare des Nutzers mit Datei und Zeile zeigt "C:/PFAD/programm/KOMMENTARE.cmd" im Projektordner. Der
     Befehl ändert nichts, erledigen kann Kommentare nur der Nutzer.
+[Mac]
+    Offene Kommentare des Nutzers mit Datei und Zeile zeigt KOMMENTARE.command im selben Ordner. Der Befehl ändert
+    nichts, erledigen kann Kommentare nur der Nutzer.
+[Alle]
 
 - Beim ersten Mal fragt das Werkzeug, ob es den Befehl ausführen darf. In einer Sandbox ohne Zugriff auf 127.0.0.1
   geht es nicht.
 - Das PDF in Typenook aktualisiert sich dabei nicht, dort weiter "Aktualisieren" drücken.
 
 Wenn etwas nicht klappt
+[Windows]
 - "programm\TESTEN.cmd" prüft alles automatisch und schreibt "programm\BERICHT.txt" ohne Namen und Ordnerpfade. Das
   dauert bis zu zehn Minuten.
+[Mac]
+- Startet Typenook nicht, zeigt es den Grund an. Mehr steht unter "Protokoll anzeigen" im Menü "Typenook".
+- Dieser Befehl im Programm "Terminal" prüft alles automatisch und schreibt "Ultraleaf/System/Programm/BERICHT.txt" ohne
+  Namen und Ordnerpfade. Das dauert bis zu zehn Minuten:
+    /Applications/Typenook.app/Contents/Resources/programm/TESTEN.command
+[Alle]
 - Meldet das Protokoll "File ... not found", fehlt ein seltenes TeX-Paket. Bitte den Namen zurückmelden.
 
 Lizenz

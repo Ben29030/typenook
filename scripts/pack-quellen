@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Packt den Quellcode der mitgelieferten Programme (TeX, Perl, Biber) für die Weitergabe neben dem Windows-Paket.
+"""Packt den Quellcode der mitgelieferten Programme (TeX, Perl, Biber) für die Weitergabe neben den Paketen.
 
 Aufruf: scripts/pack-quellen ZIEL.tar QUELLEN
 QUELLEN ist ein Ordner mit allen Archiven aus scripts/programmquellen.txt. Lädt nichts und bricht ab, wenn eines fehlt
@@ -12,10 +12,10 @@ import tarfile
 from pathlib import Path
 
 LIST = Path(__file__).resolve().parent / "programmquellen.txt"
-README = """Quellcode der Programme im Windows-Paket von Typenook
+README = """Quellcode der Programme in den Paketen von Typenook für Windows und den Mac
 
 Dieses Archiv gehört neben das Paket. Zum Benutzen von Typenook wird es nicht gebraucht. Es enthält unverändert die
-Quellen von TeX Live, Perl und Biber samt den Bibliotheken in biber.exe. Prüfsumme und Herkunft jeder Datei stehen in
+Quellen von TeX Live, Perl und Biber samt den Bibliotheken darin. Prüfsumme und Herkunft jeder Datei stehen in
 programmquellen.txt. Welche Programme und Lizenzen dazugehören, steht im Paket unter programm/lizenzen/programme.txt.
 Der Quellcode von Typenook liegt im Paket, zu finden unter „Über Typenook“.
 """

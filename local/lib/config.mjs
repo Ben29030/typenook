@@ -30,6 +30,8 @@ export function loadConfig(env = process.env) {
     trash: path.join(system, 'Papierkorb'),
     // Ordner programm/ eines Pakets, gesetzt von paket/starter.mjs. Nur dort gibt es Updates.
     programm: env.TYPENOOK_PROGRAMM ? path.resolve(env.TYPENOOK_PROGRAMM) : undefined,
+    // Ort für Updates. Auf dem Mac nicht im Programm selbst, siehe paket/starter.mjs.
+    ablage: env.TYPENOOK_ABLAGE || env.TYPENOOK_PROGRAMM ? path.resolve(env.TYPENOOK_ABLAGE || env.TYPENOOK_PROGRAMM) : undefined,
     app: REPO,
     assets: path.resolve(env.ULTRALEAF_ASSETS || path.join(LOCAL, 'build', 'oberflaeche')),
     // Fester Port: Editor-Einstellungen und Sicherungen im Browser hängen an der Adresse samt Port.

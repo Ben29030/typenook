@@ -72,11 +72,13 @@ async function main() {
     })()
   }
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => stop())
+  // Auf dem Mac hält Typenook.app diese Leitung offen. Endet es unerwartet, soll kein Dienst übrig bleiben.
+  if (process.env.TYPENOOK_LEITUNG) process.stdin.on('end', () => stop()).resume()
   process.on('exit', killAll)
 
   log(`Typenook ${APP.version}`)
   log(`Projekte: ${config.projects}`)
-  log('Typenook läuft, solange dieses Fenster offen ist.')
+  log(process.env.TYPENOOK_LEITUNG ? 'Typenook läuft, bis du es im Dock beendest.' : 'Typenook läuft, solange dieses Fenster offen ist.')
   if (await server.languagetool.java()) log('LanguageTool ist vorhanden und startet, sobald es gebraucht wird.')
   await openBrowser(server.startUrl())
   projects.captureAll().catch(error => log(`Der Versionsverlauf ließ sich nicht beginnen: ${error.message}`))

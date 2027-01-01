@@ -101,7 +101,7 @@ async function programm(t, versions) {
   await fs.copyFile(path.join(local, 'paket', 'starter.mjs'), path.join(dir, 'starter.mjs')).catch(async error => {
     // Im fertigen Paket liegt er zwei Ordner höher.
     if (error.code !== 'ENOENT') throw error
-    await fs.copyFile(path.join(local, '..', '..', 'starter.mjs'), path.join(dir, 'starter.mjs'))
+    await fs.copyFile(path.join(process.env.TYPENOOK_BEFEHLE || path.join(local, '..', '..'), 'starter.mjs'), path.join(dir, 'starter.mjs'))
   })
   for (const [version, code] of Object.entries(versions)) {
     await fs.mkdir(path.join(dir, `app-${version}`, 'local'), { recursive: true })
@@ -130,6 +130,39 @@ test('Starter: nimmt die eingerichtete Fassung und weicht auf eine startfähige 
   assert.equal(run('start').out, '0.10.0 true')
   await fs.rm(path.join(dir, 'aktuell.txt'))
   assert.equal(run('start').out, '0.10.0 true')
+})
+
+test('Mac: Updates liegen neben Typenook.app, und ein neues Typenook.app gilt vor älteren Updates', async t => {
+  const { config } = await setup(t)
+  const programm = path.join(config.home, 'Typenook.app', 'Contents', 'Resources', 'programm')
+  const ablage = path.join(config.home, 'System', 'Programm')
+  const packed = async version => {
+    await fs.rm(programm, { recursive: true, force: true })
+    await fs.mkdir(path.join(programm, `app-${version}`, 'local'), { recursive: true })
+    await fs.writeFile(path.join(programm, `app-${version}`, 'local', 'start.mjs'), `console.log('${version}', process.env.TYPENOOK_ABLAGE === ${JSON.stringify(ablage)})`)
+    const source = path.join(local, 'paket', 'starter.mjs')
+    await fs.copyFile(await fs.access(source).then(() => source, () => path.join(process.env.TYPENOOK_BEFEHLE || path.join(local, '..', '..'), 'starter.mjs')), path.join(programm, 'starter.mjs'))
+  }
+  const run = () => {
+    const { stdout, stderr } = spawnSync(process.execPath, [path.join(programm, 'starter.mjs'), 'start'], { encoding: 'utf8', env: { ...process.env, ULTRALEAF_HOME: config.home, TYPENOOK_ABLAGE: '' } })
+    assert.equal(stderr, '')
+    return stdout.trim()
+  }
+  const updates = version => new Updates({ ...config, programm, ablage, app: path.join(programm, `app-${version}`) }, { key: open, app: { version, format: 1 }, probe: async () => true })
+  const file = path.join(config.home, 'u.zip')
+  await packed('0.5.0')
+  assert.equal(run(), '0.5.0 true')
+  const before = await fs.readdir(programm)
+  await fs.writeFile(file, await update('0.6.0', { start: "console.log('0.6.0', true)" }))
+  await updates('0.5.0').install(file)
+  assert.deepEqual(await fs.readdir(programm), before)
+  assert.equal(run(), '0.6.0 true')
+  await updates('0.6.0').back()
+  assert.equal(run(), '0.5.0 true')
+  assert.equal(run(), '0.5.0 true')
+  await packed('0.7.0')
+  assert.equal(run(), '0.7.0 true')
+  assert.equal(await fs.readFile(path.join(ablage, 'aktuell.txt'), 'utf8'), 'app-0.7.0\npaket app-0.7.0\n')
 })
 
 test('Update: Hartes Beenden an beliebiger Stelle lässt eine startfähige Fassung zurück', async t => {

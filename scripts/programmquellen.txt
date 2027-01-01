@@ -21,3 +21,9 @@ b8d2cccf9ee467271bc478f9cf7eba49545452be9302ae359bc538b8bf687cd6  Test-Fatal-0.0
 de64c779a212ff1821896c5ca2bb69e74767d2674cee411e777deea7a22604a8  URI-5.34.tar.gz  https://cpan.metacpan.org/authors/id/O/OA/OALDERS/URI-5.34.tar.gz
 ab30552f194e8b5ae3ac0885132fd1d4ea04c4c7fe6555765b98f01af70c1736  libwww-perl-6.81.tar.gz  https://cpan.metacpan.org/authors/id/O/OA/OALDERS/libwww-perl-6.81.tar.gz
 8c67d5c85bb11720eeb01776cdddece4dc7d1480b73b9676799f95b6ea97021c  Text-BibTeX-1.00.tar.gz  https://cpan.metacpan.org/authors/id/A/AM/AMBS/Text-BibTeX-1.00.tar.gz
+# Nur für das Paket für den Mac: Biber und Bibliotheken darin, von ICU genügt der Lizenztext.
+2652cf3ae0abff5fb233aa77f18e70014cc2c70b94a8693c099a3cad9bbb4b20  biber-2.21.tar.gz  https://github.com/plk/biber/archive/refs/tags/v2.21.tar.gz
+74b1081d21fff13ae4bd7c16e5d6e504a4c26f7cde1dca0d963a484174bbcacd  gdbm-1.23.tar.gz  https://ftp.gnu.org/gnu/gdbm/gdbm-1.23.tar.gz
+05240b29f5b0f422e5a4ef8e9b5f76d8fa059cc057693d2723cdb76f36a88ab0  gettext-0.25.tar.xz  https://ftp.gnu.org/gnu/gettext/gettext-0.25.tar.xz
+88a78ebf088ec7502f401c5a2b138c862cf5458534b773223bbf3aaf41224196  Text-BibTeX-0.89.tar.gz  https://cpan.metacpan.org/authors/id/A/AM/AMBS/Text-BibTeX-0.89.tar.gz
+451167c55c0fa447cc2d5632714f5e3c567fe4f1e1badefab2c1333852198aca  icu-77.1-LICENSE.txt  https://raw.githubusercontent.com/unicode-org/icu/release-77-1/LICENSE

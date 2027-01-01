@@ -385,7 +385,7 @@ test('KOMMENTARE nennt Datei, Zeile und Text und verlangt Schlüssel und Projekt
   const env = { ...process.env, ULTRALEAF_HOME: config.home, ULTRALEAF_PORT: String(web.server.port) }
   const pathKey = Object.keys(env).find(name => /^path$/i.test(name)) ?? 'PATH'
   env[pathKey] = [path.dirname(process.execPath), env[pathKey]].join(path.delimiter)
-  const [command, args] = windows ? [process.env.ComSpec, ['/d', '/s', '/c', `""${path.join(local, '..', '..', 'KOMMENTARE.cmd')}""`]] : [path.join(local, 'KOMMENTARE.command'), []]
+  const [command, args] = windows ? [process.env.ComSpec, ['/d', '/s', '/c', `""${path.join(local, '..', '..', 'KOMMENTARE.cmd')}""`]] : [path.join(process.env.TYPENOOK_BEFEHLE || local, 'KOMMENTARE.command'), []]
   const child = spawn(command, args, { cwd: project.dir, env, windowsVerbatimArguments: windows })
   let out = ''
   for (const stream of [child.stdout, child.stderr]) stream.setEncoding('utf8').on('data', data => (out += data))

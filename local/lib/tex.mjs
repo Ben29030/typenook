@@ -105,6 +105,8 @@ export class Tex {
       TMP: temp,
       TMPDIR: temp,
       TEXMFVAR: path.join(this.cache, 'texmf-var'),
+      // Sonst legt LuaTeX Schriftdaten im TeX-Ordner ab. Auf dem Mac liegt der in Typenook.app und darf sich nicht ändern.
+      ...(!WINDOWS && { TEXMFCACHE: path.join(this.cache, 'texmf-var') }),
       // pdfTeX findet sein Format unter Windows in Ordnern mit Umlauten womöglich nicht. Der relative Weg enthält
       // nur Typenooks eigene Ordnernamen. Das leere Ende steht für die üblichen Orte.
       ...(texDir && { TEXFORMATS: [...ENGINES.map(engine => path.relative(texDir, path.join(this.cache, 'texmf-var', 'web2c', engine)).split(path.sep).join('/')), ''].join(path.delimiter) }),

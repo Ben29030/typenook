@@ -2,11 +2,14 @@
 """Stellt einen portablen TeX-Ordner aus dem installierten TeX Live 2026 dieses Macs zusammen.
 
 Aufruf: scripts/build-local-tex ZIELORDNER [LADEORDNER QUELLEN]
-Ohne LADEORDNER entsteht die Fassung für diesen Mac, damit lässt sich die Paketauswahl prüfen. Mit LADEORDNER und
-QUELLEN entsteht die Fassung für Windows samt node/ und lizenzen/. LADEORDNER enthält node-*-win-x64.zip und die
-Archive aus WINDOWS als NAME.windows.tar.xz, QUELLEN die Archive aus scripts/programmquellen.txt. Das Skript lädt nichts.
+        scripts/build-local-tex --mac ZIELORDNER LADEORDNER QUELLEN
+Ohne LADEORDNER entsteht nur tex/ für diesen Mac, damit lässt sich die Paketauswahl prüfen. Sonst entsteht die Fassung
+für Windows oder mit --mac für Macs mit Apple-Prozessor, jeweils samt node/ und lizenzen/. LADEORDNER enthält für
+Windows node-*-win-x64.zip und die Archive aus WINDOWS als NAME.windows.tar.xz, für den Mac node-*-darwin-arm64.tar.xz.
+QUELLEN enthält die Archive aus scripts/programmquellen.txt. Das Skript lädt nichts.
 """
 import importlib.util
+import io
 import re
 import shutil
 import subprocess
@@ -25,7 +28,11 @@ phase0.PACKAGES += """collection-latexextra collection-fontsrecommended collecti
 collection-pictures collection-langenglish cm-super texcount""".split()
 WINDOWS = phase0.WIN_ARCHIVES + ["pdftex", "bibtex", "makeindex", "synctex", "texcount"]
 MAC = "luahbtex pdftex bibtex makeindex synctex kpsewhich biber".split()
+# Dazu gehörende Einträge in der TeX-Live-Datenbank. Perl kommt auf dem Mac vom System.
+MAC_ARCHIVES = [name for name in WINDOWS if name not in ("tlperl", "texlive.infra")]
 
+
+MAC_NODE = "node-*-darwin-arm64.tar.xz"
 
 # Ohne Angabe im TeX-Katalog. Die Lizenz steht im Kopf der Dateien, dort am 2026-12-31 nachgesehen.
 HEADERS = {
@@ -91,31 +98,59 @@ SOURCE_TEXTS = [
     ("OpenSSL-1.1.1.txt", "openssl-1.1.1g.tar.gz", "LICENSE"),
     ("Biber.txt", "biber-2.24.tar.gz", "LICENSE"),
 ]
+# Dasselbe für die Fassung für Apple-Prozessoren in TeX Live 2026, gebaut mit Perl 5.38.2 aus Homebrew.
+MAC_BIBER = {
+    "libbtparse.dylib": "btparse aus Text::BibTeX 0.89",
+    "libgdbm.6.dylib": "GDBM 1.23",
+    "libintl.8.dylib": "libintl aus gettext 0.25",
+    "libicudata.77.dylib": "ICU 77.1",
+    "libicui18n.77.dylib": "ICU 77.1",
+    "libicuuc.77.dylib": "ICU 77.1",
+    **dict.fromkeys(["libcrypto.dylib", "libssl.dylib", "libiconv.2.dylib", "liblzma.5.dylib", "libxml2.2.dylib", "libxslt.1.dylib", "libz.1.dylib"], "aus macOS"),
+}
+MAC_BIBER_LICENCES = {
+    "btparse aus Text::BibTeX 0.89": "LGPL-2.0 oder neuer, siehe LGPL-2.1.txt",
+    "GDBM 1.23": "GPL-3.0 oder neuer, siehe GPL-3.0.txt",
+    "ICU 77.1": "Unicode-Lizenz, siehe ICU.txt",
+    "libintl aus gettext 0.25": "LGPL-2.1 oder neuer, siehe LGPL-2.1.txt",
+    "libssl, libcrypto, libiconv, liblzma, libxml2, libxslt und libz": "unveränderte Kopien aus macOS, Quellen unter https://opensource.apple.com/",
+}
+MAC_SOURCE_TEXTS = [("Biber.txt", "biber-2.21.tar.gz", "LICENSE"), ("ICU.txt", "icu-77.1-LICENSE.txt", None)]
 
 
-def biber(file):
-    """Zeilen zu den Bestandteilen von biber.exe. Bricht ab, wenn eine unbekannte Bibliothek darin steckt."""
-    with zipfile.ZipFile(file) as archive:
+def biber(file, on_mac):
+    """Zeilen zu den Bestandteilen von Biber. Bricht ab, wenn eine unbekannte Bibliothek darin steckt."""
+    known, known_licences = (MAC_BIBER, MAC_BIBER_LICENCES) if on_mac else (BIBER, BIBER_LICENCES)
+    version, perl = ("2.21", "5.38.2") if on_mac else ("2.24", "5.32.0")
+    data = file.read_bytes()
+    # Auf dem Mac steht hinter dem ZIP-Archiv noch die Signatur.
+    with zipfile.ZipFile(io.BytesIO(data[:data.rfind(b"PK\5\6") + 22])) as archive:
         names = set(archive.namelist())
-        found = {name.rsplit("/", 1)[1] for name in names if name.endswith(".dll") and "/auto/" not in name}
-        if found != set(BIBER):
-            sys.exit(f"biber.exe enthält andere Bibliotheken als bekannt: {', '.join(sorted(found ^ set(BIBER)))}")
+        found = {name.rsplit("/", 1)[1] for name in names if name.endswith((".dll", ".dylib")) and "/auto/" not in name}
+        if found != set(known):
+            sys.exit(f"{file.name} enthält andere Bibliotheken als bekannt: {', '.join(sorted(found ^ set(known)))}")
+        for name, pattern, expected in (("lib/Config.pm", r"version\s*=>\s*'([\d.]+)'", perl), ("lib/Biber/Config.pm", r"VERSION\s*=\s*'([\d.]+)'", version)):
+            match = re.search(pattern, archive.read(name).decode("utf-8", "replace"))
+            if not match or match[1] != expected:
+                sys.exit(f"{file.name}: {name} nennt {match and match[1]}, erwartet war {expected}")
         modules = []
         for name in sorted(names):
-            match = re.fullmatch(r"lib/auto/(.+)/[^/]+\.dll", name)
+            match = re.fullmatch(r"lib/auto/(.+)/[^/]+\.(?:dll|bundle)", name)
             source = match and f"lib/{match[1]}.pm"
             if source not in names:
                 continue
             text = archive.read(source).decode("utf-8", "replace")
-            version = re.search(r"VERSION\s*=\s*['\"]?v?(\d[\d._]*)", text)
-            modules.append(match[1].replace("/", "::") + (f" {version[1]}" if version else ""))
-    return [
-        "Biber 2.24 enthält außerdem", *(f"- {name}: {licence}" for name, licence in BIBER_LICENCES.items()),
-        "- Perl 5.32.0 und Perl-Module: Artistic oder GPL. Der Perl-Code steckt lesbar in biber.exe, einem ZIP-Archiv. Die",
-        "  unveränderten Quellen gibt es unter https://www.cpan.org/src/ und https://metacpan.org/. Übersetzte Teile haben:",
-        f"  {', '.join(modules)}", "",
+            number = re.search(r"VERSION\s*=\s*['\"]?v?(\d[\d._]*)", text)
+            modules.append(match[1].replace("/", "::") + (f" {number[1]}" if number else ""))
+    openssl = [] if on_mac else [
         "This product includes software developed by the OpenSSL Project for use in the OpenSSL Toolkit.",
         "(http://www.openssl.org/) This product includes cryptographic software written by Eric Young (eay@cryptsoft.com).", "",
+    ]
+    return [
+        f"Biber {version} enthält außerdem", *(f"- {name}: {licence}" for name, licence in known_licences.items()),
+        f"- Perl {perl} und Perl-Module: Artistic oder GPL. Der Perl-Code steckt lesbar in {file.name}, einem ZIP-Archiv. Die",
+        "  unveränderten Quellen gibt es unter https://www.cpan.org/src/ und https://metacpan.org/. Übersetzte Teile haben:",
+        f"  {', '.join(modules)}", "", *openssl,
     ]
 
 
@@ -155,29 +190,39 @@ def packages(db):
     return chosen
 
 
-def licences(dest, load, sources):
+def licences(dest, load, sources, on_mac=False):
     db, archives = database(), []
-    for name in WINDOWS:
-        with tarfile.open(load / f"{name}.windows.tar.xz") as archive:
-            text = next((archive.extractfile(m).read().decode() for m in archive if m.name.startswith("tlpkg/tlpobj/")), "")
-        revision = next((line[9:] for line in text.splitlines() if line.startswith("revision ")), None)
+    for name in MAC_ARCHIVES if on_mac else WINDOWS:
+        if on_mac:
+            revision = db.get(f"{name}.universal-darwin", {}).get("revision")
+        else:
+            with tarfile.open(load / f"{name}.windows.tar.xz") as archive:
+                text = next((archive.extractfile(m).read().decode() for m in archive if m.name.startswith("tlpkg/tlpobj/")), "")
+            revision = next((line[9:] for line in text.splitlines() if line.startswith("revision ")), None)
         licence = db.get(name, {}).get("catalogue-license") or PROGRAMS.get(name)
         if not revision or not licence:
             sys.exit(f"Angaben zu {name} fehlen")
         archives.append(f"- {name}, Revision {revision}: {licence}")
-    node = next(load.glob("node-*-win-x64.zip")).name.removesuffix("-win-x64.zip")
+    node = next(load.glob(MAC_NODE if on_mac else "node-*-win-x64.zip")).name.split("-")[1]
+    system = [
+        "Programme für den Mac", *archives, "",
+        "Aus den Programmen ist nur der Teil für Apple-Prozessoren enthalten, sonst sind sie unverändert und tragen die",
+        "Signatur ihrer Autoren. Perl für latexmk und texcount kommt von macOS.", "",
+    ] if on_mac else [
+        "Programme für Windows", *archives, "",
+        "Einige dieser Archive enthalten Laufzeitbibliotheken von Microsoft (vcruntime, ucrtbase, msvcp, msvcr), unverändert",
+        "wie von TeX Live geliefert.", "",
+    ]
     lines = [
         "Programme und TeX-Pakete, die Typenook mitliefert", "",
-        f"Node.js {node.removeprefix('node-')}: MIT, dazu weitere freie Lizenzen, siehe programm/node/LICENSE. Quellcode: https://github.com/nodejs/node", "",
+        f"Node.js {node}: MIT, dazu weitere freie Lizenzen, siehe programm/node/LICENSE. Quellcode: https://github.com/nodejs/node", "",
         "Die übrigen Teile stammen aus TeX Live 2026 (https://tug.org/texlive/). Geändert ist nur die Zusammenstellung: Es ist",
         "eine Auswahl ohne Dokumentation und Quelldateien, dazu kommen eine angepasste texmf.cnf und gekürzte Sprachlisten.",
         "Fragen dazu bitte an die Autoren von Typenook, nicht an TeX Live.", "",
         "Quellcode der Programme: Typenook-Programmquellen.tar mit den Quellen von TeX Live, Perl, Biber und dessen",
         "Bibliotheken. Er liegt neben dem Paket an derselben Stelle, von der du es bekommen hast.", "",
-        "Programme für Windows", *archives, "",
-        "Einige dieser Archive enthalten Laufzeitbibliotheken von Microsoft (vcruntime, ucrtbase, msvcp, msvcr), unverändert",
-        "wie von TeX Live geliefert.", "",
-        *biber(dest / "tex/bin/windows/biber.exe"),
+        *system,
+        *biber(dest / ("tex/bin/universal-darwin/biber" if on_mac else "tex/bin/windows/biber.exe"), on_mac),
         "TeX-Pakete. Angegeben sind Name, Fassung, Revision und Lizenz laut TeX-Katalog, Einzelheiten und Quellen unter",
         "https://ctan.org/pkg/NAME", "",
     ]
@@ -187,13 +232,25 @@ def licences(dest, load, sources):
     (dest / "lizenzen").mkdir()
     for name, source in TEXTS.items():
         shutil.copyfile(phase0.TL / source, dest / "lizenzen" / name)
-    for name, archive, member in SOURCE_TEXTS:
+    for name, archive, member in MAC_SOURCE_TEXTS if on_mac else SOURCE_TEXTS:
+        if member is None:
+            shutil.copyfile(sources / archive, dest / "lizenzen" / name)
+            continue
         with tarfile.open(sources / archive) as source:
             info = next((m for m in source if m.name.split("/", 1)[-1] == member), None)
             if not info:
                 sys.exit(f"{member} fehlt in {archive}")
             (dest / "lizenzen" / name).write_bytes(source.extractfile(info).read())
     (dest / "lizenzen/programme.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def mac_node(dest, load):
+    (dest / "node/bin").mkdir(parents=True)
+    with tarfile.open(next(load.glob(MAC_NODE))) as archive:
+        for part in ("bin/node", "LICENSE"):
+            info = next(m for m in archive if m.name.split("/", 1)[-1] == part)
+            (dest / "node" / part).write_bytes(archive.extractfile(info).read())
+    (dest / "node/bin/node").chmod(0o755)
 
 
 def mac(dest):
@@ -224,18 +281,27 @@ def windows(dest, load):
 
 
 def main():
-    if len(sys.argv) not in (2, 4):
+    args = sys.argv[1:]
+    on_mac = args[:1] == ["--mac"]
+    if on_mac:
+        args.pop(0)
+    if len(args) != 3 and (on_mac or len(args) != 1):
         sys.exit(__doc__)
-    dest = Path(sys.argv[1]).resolve()
+    dest, *folders = (Path(arg).resolve() for arg in args)
+    if on_mac and not next(folders[0].glob(MAC_NODE), None):
+        sys.exit(f"In {folders[0]} fehlt {MAC_NODE}")
     if dest.exists():
         sys.exit(f"{dest} gibt es schon")
     (dest / "tex").mkdir(parents=True)
     phase0.tex_tree(dest / "tex")
-    if len(sys.argv) > 2:
-        windows(dest, Path(sys.argv[2]).resolve())
-        licences(dest, Path(sys.argv[2]).resolve(), Path(sys.argv[3]).resolve())
+    if folders and not on_mac:
+        windows(dest, folders[0])
     else:
         mac(dest)
+    if on_mac:
+        mac_node(dest, folders[0])
+    if folders:
+        licences(dest, *folders, on_mac)
     size = sum(f.stat().st_size for f in dest.rglob("*") if f.is_file() and not f.is_symlink())
     print(f"{dest}: {size / 1e6:.0f} MB")
 

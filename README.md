@@ -1,6 +1,6 @@
 # Typenook
 
-Typenook ist ein LaTeX-Editor für den eigenen Rechner. Er läuft unter Windows ohne Installation, Adminrechte und Registry-Einträge und arbeitet direkt auf deinen Ordnern. TeX ist dabei. Typenook verbindet sich nicht mit dem Internet.
+Typenook ist ein LaTeX-Editor für den eigenen Rechner. Er läuft unter Windows und auf dem Mac, unter Windows ohne Installation, Adminrechte und Registry-Einträge, und arbeitet direkt auf deinen Ordnern. TeX ist dabei. Typenook verbindet sich nicht mit dem Internet.
 
 - Schreiben mit Vorschau als PDF, Gliederung, Suche und Rechtschreibprüfung
 - Versionsverlauf, verschlüsseltes Backup, Kommentare, Änderungsvorschläge und eigene Vorlagen
@@ -30,6 +30,26 @@ Warnt Windows beim Start, fahre nur fort, wenn die Prüfsumme stimmt. Verbietet 
 
 **Entfernen:** Den entpackten Ordner löschen. Deine Projekte bleiben unter `Ultraleaf`.
 
+## Auf dem Mac einrichten
+
+Du brauchst einen Mac mit Apple-Prozessor (M1 oder neuer), macOS 14.2 oder neuer und rund 1,5 GB freien Platz. Für Macs mit Intel-Prozessor gibt es kein Paket.
+
+1. Unter [Releases](https://github.com/Ben29030/typenook/releases/latest) die Datei `Typenook-VERSION-Mac.dmg` laden.
+2. Prüfsumme im Programm „Terminal“ mit dem Wert im Release vergleichen:
+
+   ```bash
+   shasum -a 256 ~/Downloads/Typenook-*-Mac.dmg
+   ```
+
+3. Die Datei doppelklicken und darin Typenook auf den Ordner „Programme“ ziehen.
+4. Typenook im Ordner „Programme“ doppelklicken. macOS meldet beim ersten Mal, dass es die Datei nicht prüfen konnte, denn Typenook ist nicht bei Apple angemeldet. „Fertig“ wählen.
+5. Stimmt die Prüfsumme, unter „Systemeinstellungen“, „Datenschutz & Sicherheit“ ganz unten bei Typenook „Dennoch öffnen“ wählen und mit dem Mac-Passwort bestätigen. Das ist einmal je vollem Paket nötig und gilt nur für Typenook. [Apple beschreibt den Weg hier.](https://support.apple.com/de-de/102445)
+6. Beim ersten Mal richtet sich TeX ein. Das kann einige Minuten dauern, danach braucht das Kompilieren nur Sekunden.
+
+Typenook läuft, solange sein Symbol im Dock steht. Ein Klick darauf öffnet es im Browser, Rechtsklick und „Beenden“ schließt es. Verbietet deine Firma die Freigabe, frage die IT und umgehe die Sperre nicht.
+
+**Projekte** liegen in deinem Benutzerordner unter `Ultraleaf/Projekte`. **Aktualisieren** geht wie unter Windows, ein neues volles Paket ersetzt Typenook im Ordner „Programme“. **Entfernen:** Typenook in den Papierkorb legen, deine Projekte bleiben.
+
 ## Mit Zotero benutzen
 
 Typenook holt Quellen direkt aus dem Zotero auf demselben Rechner, ohne Internet und ohne Anmeldung. Nötig ist Zotero ab Version 7.
@@ -51,7 +71,7 @@ Brauchst du die Kürzel der Erweiterung [Better BibTeX](https://retorque.re/zote
 
 ## Mit KI-Werkzeugen arbeiten
 
-Claude Code, Antigravity und ähnliche Werkzeuge öffnen einfach den Projektordner. Zum Kompilieren und Lesen von Kommentaren gibt es `programm\KOMPILIEREN.cmd` und `programm\KOMMENTARE.cmd`. Der fertige Absatz für die Anweisungsdatei des Werkzeugs steht in `LIESMICH.txt`.
+Claude Code, Antigravity und ähnliche Werkzeuge öffnen einfach den Projektordner. Zum Kompilieren und Lesen von Kommentaren gibt es `programm\KOMPILIEREN.cmd` und `programm\KOMMENTARE.cmd`, auf dem Mac `KOMPILIEREN.command` und `KOMMENTARE.command` unter `/Applications/Typenook.app/Contents/Resources/programm`. Der fertige Absatz für die Anweisungsdatei des Werkzeugs steht in `LIESMICH.txt`.
 
 ## Sicherheit
 
@@ -99,6 +119,18 @@ scripts/build-local-tex dist/programme dist/windows-programme dist/programmquell
 scripts/pack-local voll dist/Typenook-Windows.zip dist/programme
 ```
 
+### Mac-Paket bauen
+
+Geht nur auf einem Mac mit Apple-Prozessor und den Entwicklerwerkzeugen von Apple. In `dist/mac-programme` gehört `node-VERSION-darwin-arm64.tar.xz` von [nodejs.org](https://nodejs.org/dist/), erprobt mit 26.15.1. TeX kommt aus der Installation auf dem Mac, `dist/programmquellen` wie oben.
+
+```bash
+scripts/build-local-tex --mac dist/programme-mac dist/mac-programme dist/programmquellen
+```
+
+```bash
+scripts/pack-local mac dist/Typenook-Mac.dmg dist/programme-mac
+```
+
 Neuere Fassungen der Programme brauchen angepasste Listen in `scripts/build-local-tex` und `scripts/programmquellen.txt`. Bei unbekannten Teilen bricht der Bau ab.
 
 Wer das Paket weitergibt, legt `Typenook-Programmquellen.tar` daneben. Es entsteht so:
@@ -117,7 +149,7 @@ scripts/pack-quellen dist/Typenook-Programmquellen.tar dist/programmquellen
 node --test local/test/*.test.mjs
 ```
 
-Ohne TeX oder ohne das Zusatzpaket LanguageTool überspringt der Lauf einige Tests. Unter Windows prüft `programm\TESTEN.cmd` das fertige Paket.
+Ohne TeX oder ohne das Zusatzpaket LanguageTool überspringt der Lauf einige Tests. Das fertige Paket prüft unter Windows `programm\TESTEN.cmd`, auf dem Mac `TESTEN.command` in `Typenook.app/Contents/Resources/programm`.
 
 ## Aufbau
 

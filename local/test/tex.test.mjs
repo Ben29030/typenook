@@ -57,6 +57,13 @@ describe('TeX', { skip: !tex && 'TeX nicht gefunden', concurrency: 4 }, () => {
     if (await tex.which('texcount')) assert.equal((await compiler.wordCount(project, 'text/haupt.tex')).textWords, 5)
   })
 
+  test('Mac: TeX schreibt nur in den Datenordner, nie neben seine Programme', async t => {
+    if (process.platform === 'win32') return t.skip('dort unverändert')
+    const { out } = await tex.run('kpsewhich', ['-var-value=TEXMFCACHE'], { cwd: config.home })
+    assert.equal(out.trim(), path.join(tex.cache, 'texmf-var'))
+    assert.ok((await fs.readdir(path.join(tex.cache, 'texmf-var'))).includes('luatex-cache'))
+  })
+
   test('Ein Fehler im Dokument zeigt nie das alte PDF', async () => {
     const project = await make('Fehler', { 'main.tex': '% !TeX program = lualatex\n\\documentclass{article}\\begin{document}gut\\end{document}' })
     assert.equal((await compiler.compile(project)).status, 'success')
@@ -81,7 +88,7 @@ describe('TeX', { skip: !tex && 'TeX nicht gefunden', concurrency: 4 }, () => {
     env[pathKey] = [path.dirname(process.execPath), env[pathKey]].join(path.delimiter)
     const command = cwd =>
       new Promise(resolve => {
-        const [file, args] = windows ? [process.env.ComSpec, ['/d', '/s', '/c', `""${path.join(local, '..', '..', 'KOMPILIEREN.cmd')}""`]] : [path.join(local, 'KOMPILIEREN.command'), []]
+        const [file, args] = windows ? [process.env.ComSpec, ['/d', '/s', '/c', `""${path.join(local, '..', '..', 'KOMPILIEREN.cmd')}""`]] : [path.join(process.env.TYPENOOK_BEFEHLE || local, 'KOMPILIEREN.command'), []]
         const child = execFile(file, args, { cwd, env, windowsVerbatimArguments: windows }, (_, stdout, stderr) => resolve({ code: child.exitCode, out: stdout + stderr }))
       })
     const failed = await command(path.join(project.dir, 'text'))
